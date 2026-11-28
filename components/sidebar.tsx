@@ -4,6 +4,7 @@ import { BellRing, CalendarDays, ChartColumnBig, Clock3, LayoutDashboard, Notebo
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { OpenAgentButton } from "@/components/open-agent-button";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -58,12 +59,12 @@ export default function Sidebar() {
       <div className="mt-8 hidden overflow-hidden rounded-2xl border border-violet-400/15 bg-gradient-to-br from-violet-500/[0.12] via-indigo-500/[0.06] to-cyan-500/[0.08] p-4 md:block">
         <div className="mb-2 flex items-center gap-2 text-violet-200">
           <Sparkles className="h-4 w-4" />
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em]">Quick action</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em]">AI agent</p>
         </div>
-        <p className="text-sm leading-5 text-slate-300">Turn upcoming deadlines into a focused, balanced study plan.</p>
-        <Link href="/planner" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-3 py-2 text-xs font-semibold text-white shadow-lg shadow-violet-950/40 transition hover:brightness-110">
-          Open study planner <Sparkles className="h-3.5 w-3.5" />
-        </Link>
+        <p className="text-sm leading-5 text-slate-300">Ask the agent to plan your week, set up your UNIPA timetable, or quiz you on a PDF.</p>
+        <OpenAgentButton className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-3 py-2 text-xs font-semibold text-white shadow-lg shadow-violet-950/40 transition hover:brightness-110">
+          Ask StudyOS <Sparkles className="h-3.5 w-3.5" />
+        </OpenAgentButton>
       </div>
       <div className="absolute bottom-5 left-5 hidden items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-slate-600 md:flex">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />

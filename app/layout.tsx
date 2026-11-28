@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Sidebar from "@/components/sidebar";
 import { DeadlineReminders } from "@/components/deadline-reminders";
+import { StudyAgent } from "@/components/study-agent";
 import { getAssignments, getExams } from "@/lib/db";
 
 const geistSans = Geist({
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <main id="main-content" className="min-w-0 flex-1 px-4 pb-8 pt-5 sm:px-6 md:px-8 md:py-8">{children}</main>
         </div>
         <DeadlineReminders deadlines={deadlines} />
+        <StudyAgent />
       </body>
     </html>
   );

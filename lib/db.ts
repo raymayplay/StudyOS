@@ -138,6 +138,15 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 
+  CREATE TABLE IF NOT EXISTS agent_conversations (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT 'New conversation',
+    messages_json TEXT NOT NULL DEFAULT '[]',
+    pending_json TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
 `);
 
 const documentColumns = db.prepare("PRAGMA table_info(documents)").all() as Array<{ name: string }>;

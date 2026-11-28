@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, Clock3, FileStack, GraduationCap, Sparkles } from "lucide-react";
 
 import StudyChart from "@/components/study-chart";
+import { OpenAgentButton } from "@/components/open-agent-button";
 import { getDashboardData, getSettings } from "@/lib/db";
 import { getAIStudyPlan } from "@/lib/planning-ai";
 import { daysFromToday, isDueWithinDays } from "@/lib/deadlines";
@@ -53,9 +54,14 @@ export default async function HomePage() {
               </p>
             )}
           </div>
-          <Link href="/planner" className="relative inline-flex items-center justify-center gap-2 self-start rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-950/40 transition hover:brightness-110 lg:self-auto">
-            Generate study plan <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="relative flex flex-wrap gap-2 self-start lg:self-auto">
+            <OpenAgentButton prompt="Plan my study sessions for this week around my classes and deadlines." className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-950/40 transition hover:brightness-110">
+              <Sparkles className="h-4 w-4" /> Ask the agent
+            </OpenAgentButton>
+            <Link href="/planner" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/5">
+              Study room <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
         <div className="relative mt-6 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-white/10 bg-slate-950/30 p-4 backdrop-blur">

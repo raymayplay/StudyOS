@@ -4,6 +4,7 @@ StudyOS is a local-first academic workspace for managing courses, deadlines, upl
 
 ## Features
 
+- **StudyOS agent**: a chat assistant on every page that understands plain English or Japanese and does the work itself with tools: plans study sessions around your classes, adds/moves/completes deadlines and classes, reads and searches your PDFs, saves notes, and sets up your timetable from YGU UNIPA. Deletions always pause for your approval.
 - Course, exam, and assignment management
 - Reminder center with assignment completion tracking
 - Calendar overview for academic deadlines
@@ -15,6 +16,14 @@ StudyOS is a local-first academic workspace for managing courses, deadlines, upl
 - Clearly labeled deadline-based planner fallback when the AI provider is unavailable
 - Progress tracking with study sessions
 - SQLite persistence
+
+## StudyOS agent and YGU UNIPA
+
+Click **Ask StudyOS** (bottom-right, or in the sidebar) and describe what you want: no fixed commands. Examples: "plan my week around my classes", "my DATA100 class moved to Thursday 3rd period in C203", "I finished the essay", "quiz me on chapter 2 of my stats PDF", "来週の金曜にレポート提出を追加して".
+
+The agent uses native tool calling on the configured provider (Ollama, OpenAI, Anthropic, or Gemini). For Ollama, use a tool-capable model such as `qwen2.5` or `llama3.1`. Conversations are stored locally in `data/studyos.db`. Every delete (course, class, deadline, study session) is held on the server until you press **Approve** in the chat.
+
+**UNIPA:** StudyOS never logs in to UNIPA or stores your UNIPA password. Instead, open UNIPA in your browser, go to your timetable (時間割) or registered-course page, and either save the page (**Ctrl+S / Cmd+S → "Webpage, HTML only"**) and attach it with the paperclip in the agent chat, or copy the table and paste it into the chat. The agent parses periods into YGU class times (or iCLA times), checks the result, and imports your courses. You can also give it UNIPA notices or assignment lists and it will create the deadlines. The page is converted to text in your browser; only that text is sent to the configured AI provider.
 
 ## Screenshots
 

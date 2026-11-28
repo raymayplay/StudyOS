@@ -1,8 +1,8 @@
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarClock, Plus, Sparkles } from "lucide-react";
 
 import { deleteCourseMeeting, saveCourseMeeting } from "@/lib/actions";
 import { getCourseMeetings, getCourses } from "@/lib/db";
-import { TimetableAssistant } from "@/components/timetable-assistant";
+import { OpenAgentButton } from "@/components/open-agent-button";
 
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -37,14 +37,20 @@ export default function TimetablePage() {
       })}
     </section>
 
-    <TimetableAssistant courses={courses.map((course) => ({ id: course.id, code: course.code, name: course.name }))} />
+    <section className="card flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 className="text-lg font-semibold text-white">Let the agent manage your timetable</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-400">Tell it what changed in your own words, or attach your saved UNIPA timetable page, and it will update classes for you. Removing a class always asks for your approval first.</p>
+      </div>
+      <OpenAgentButton prompt="Set up my timetable from UNIPA. I'll attach the saved page." className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-400"><Sparkles className="h-4 w-4" /> Open agent</OpenAgentButton>
+    </section>
 
     <section className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
-      <div className="card rounded-3xl p-5">
+      <div className="card min-w-0 rounded-3xl p-5">
         <div className="flex items-center gap-2 text-violet-200"><Plus className="h-5 w-5" /><h2 className="text-lg font-semibold text-white">Add a class time</h2></div>
         {courses.length ? <form action={saveCourseMeeting} className="mt-4 space-y-3">
           <label className="block text-sm text-slate-300">Course
-            <select name="course_id" required className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-white"><option value="">Choose a course</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.code} · {course.name}</option>)}</select>
+            <select name="course_id" required className="mt-2 w-full min-w-0 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-white"><option value="">Choose a course</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.code} · {course.name}</option>)}</select>
           </label>
           <label className="block text-sm text-slate-300">Day
             <select name="day_of_week" defaultValue="1" className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-white">{days.map((day, index) => <option key={day} value={index}>{day}</option>)}</select>
@@ -56,7 +62,7 @@ export default function TimetablePage() {
         </form> : <p className="mt-4 text-sm text-slate-400">Import or create a course first.</p>}
       </div>
 
-      <div className="card rounded-3xl p-5">
+      <div className="card min-w-0 rounded-3xl p-5">
         <div className="flex items-center gap-2 text-violet-200"><CalendarClock className="h-5 w-5" /><h2 className="text-lg font-semibold text-white">Adjust class times</h2></div>
         <div className="mt-4 space-y-4">
           {meetings.length ? meetings.map((meeting) => {
@@ -65,7 +71,7 @@ export default function TimetablePage() {
               <p className="mb-3 text-sm font-semibold text-white">{course ? `${course.code} · ${course.name}` : "Deleted course"}</p>
               <form action={saveCourseMeeting} className="grid gap-3 sm:grid-cols-2">
                 <input type="hidden" name="id" value={meeting.id} />
-                <select name="course_id" defaultValue={meeting.course_id} className="rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-white">{courses.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select>
+                <select name="course_id" defaultValue={meeting.course_id} className="min-w-0 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-white">{courses.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}</select>
                 <select name="day_of_week" defaultValue={meeting.day_of_week} className="rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-white">{days.map((day, index) => <option key={day} value={index}>{day}</option>)}</select>
                 <input name="start_time" type="time" defaultValue={meeting.start_time} required className="rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-white" />
                 <input name="end_time" type="time" defaultValue={meeting.end_time} required className="rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-white" />

@@ -116,7 +116,7 @@ export function DeadlineReminders({ deadlines }: { deadlines: ReminderDeadline[]
 
   if (permission === "unsupported") {
     return (
-      <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border border-amber-400/25 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-xl">
+      <div className="fixed bottom-20 left-4 right-4 z-30 max-w-sm sm:left-auto rounded-2xl border border-amber-400/25 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-xl">
         This browser does not support deadline notifications.
       </div>
     );
@@ -124,14 +124,14 @@ export function DeadlineReminders({ deadlines }: { deadlines: ReminderDeadline[]
 
   if (permission === "denied") {
     return (
-      <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border border-amber-400/25 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-xl">
+      <div className="fixed bottom-20 left-4 right-4 z-30 max-w-sm sm:left-auto rounded-2xl border border-amber-400/25 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-xl">
         Deadline reminders are blocked. Allow notifications for StudyOS in your browser settings to enable them.
       </div>
     );
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border border-violet-400/30 bg-slate-950/95 p-4 shadow-xl">
+    <div className="fixed bottom-20 left-4 right-4 z-30 max-w-sm sm:left-auto rounded-2xl border border-violet-400/30 bg-slate-950/95 p-4 shadow-xl">
       <p className="text-sm font-semibold text-white">Get deadline reminders</p>
       <p className="mt-1 text-xs leading-5 text-slate-300">
         Browser notifications arrive the day before and on the morning of each deadline while StudyOS is open.
