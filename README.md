@@ -17,6 +17,12 @@ StudyOS is a local-first academic workspace for managing courses, deadlines, upl
 - Progress tracking with study sessions
 - SQLite persistence
 
+## iPhone app, friends, and chat
+
+`mobile/` contains a Flutter iPhone app with Today, the AI assistant, friends, and chat. See [`mobile/README.md`](mobile/README.md) to install it on your phone (requires a Mac with Xcode).
+
+The app talks to this server's `/api/mobile` API. Accounts live in `data/studyos.db` with scrypt-hashed passwords and hashed sign-in tokens. The first account created becomes the server **owner** and is the only account that can see the study workspace or use the assistant from the app. Anyone else who creates an account on your server gets friends and chat only. Friends must be able to reach your server (same Wi-Fi or your Tailscale network) to chat with you. The web UI itself still has no sign-in, so keep StudyOS on a trusted network as described below.
+
 ## StudyOS agent and YGU UNIPA
 
 Click **Ask StudyOS** (bottom-right, or in the sidebar) and describe what you want: no fixed commands. Examples: "plan my week around my classes", "my DATA100 class moved to Thursday 3rd period in C203", "I finished the essay", "quiz me on chapter 2 of my stats PDF", "来週の金曜にレポート提出を追加して".

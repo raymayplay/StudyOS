@@ -1,26 +1,13 @@
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { conversationForDisplay, runAgent, type AgentEvent } from "@/lib/agent/runner";
+import { agentRequestSchema, agentStreamResponse, toRunInput } from "@/lib/agent/http";
+import { conversationForDisplay } from "@/lib/agent/runner";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 400_000;
-
-const attachmentSchema = z.object({ name: z.string().trim().min(1).max(200), text: z.string().min(1).max(120_000) });
-const requestSchema = z.union([
-  z.object({
-    conversationId: z.string().uuid().optional(),
-    message: z.string().trim().min(1).max(4000),
-    attachments: z.array(attachmentSchema).max(3).default([]),
-  }),
-  z.object({
-    conversationId: z.string().uuid(),
-    approvals: z.record(z.string().max(120), z.boolean()),
-  }),
-]);
 
 export async function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("id") || "";
@@ -46,40 +33,8 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "Send a valid message." }, { status: 400 });
   }
-  const parsed = requestSchema.safeParse(raw);
+  const parsed = agentRequestSchema.safeParse(raw);
   if (!parsed.success) return Response.json({ error: "Enter a message under 4,000 characters (up to 3 attachments)." }, { status: 400 });
 
-  const input = "message" in parsed.data
-    ? { kind: "message" as const, conversationId: parsed.data.conversationId, content: parsed.data.message, attachments: parsed.data.attachments }
-    : { kind: "approval" as const, conversationId: parsed.data.conversationId, decisions: parsed.data.approvals };
-
-  const abortController = new AbortController();
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const send = (event: AgentEvent) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
-      try {
-        for await (const event of runAgent(input, abortController.signal)) {
-          if (event.type === "done" && event.changed) revalidatePath("/", "layout");
-          send(event);
-        }
-      } catch (error) {
-        if (!abortController.signal.aborted) send({ type: "error", message: error instanceof Error ? error.message : "The agent stopped unexpectedly." });
-      } finally {
-        if (!abortController.signal.aborted) controller.close();
-      }
-    },
-    cancel() {
-      abortController.abort();
-    },
-  });
-
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    },
-  });
+  return agentStreamResponse(toRunInput(parsed.data));
 }
