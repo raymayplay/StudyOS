@@ -20,6 +20,7 @@ class FakeServer {
   final messages = <Map<String, Object?>>[];
   final outgoing = <Map<String, Object?>>[];
   var agentCalls = 0;
+  var readUpTo = 0;
   Map<String, Object?>? lastAgentBody;
 
   Map<String, Object?> get me => {'id': 'u1', 'username': 'moksh', 'displayName': 'Moksh', 'isOwner': owner};
@@ -54,7 +55,7 @@ class FakeServer {
     }
     if (path == 'chats/u2' && request.method == 'GET') {
       final after = int.tryParse(request.url.queryParameters['after'] ?? '') ?? 0;
-      return ok({'messages': messages.where((message) => (message['id'] as int) > after).toList()});
+      return ok({'messages': messages.where((message) => (message['id'] as int) > after).toList(), 'readUpTo': readUpTo});
     }
     if (path == 'chats/u2' && request.method == 'POST') {
       final message = {'id': messages.length + 1, 'senderId': 'u1', 'body': body['body'], 'createdAt': DateTime.now().toUtc().toIso8601String(), 'read': false};
@@ -188,6 +189,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Yes! See you there'), findsOneWidget);
+    expect(find.text('Read'), findsNothing);
+
+    // The friend reads my older message: "Read" appears without a new message from me.
+    server.readUpTo = 1;
+    server.messages.add({'id': 3, 'senderId': 'u2', 'body': 'Bringing snacks', 'createdAt': DateTime.now().toUtc().toIso8601String(), 'read': false});
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Read'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });

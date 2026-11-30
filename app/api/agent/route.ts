@@ -3,6 +3,7 @@ import { z } from "zod";
 import { agentRequestSchema, agentStreamResponse, toRunInput } from "@/lib/agent/http";
 import { conversationForDisplay } from "@/lib/agent/runner";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { ownerGuard } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 400_000;
 
 export async function GET(request: Request) {
+  const denied = await ownerGuard();
+  if (denied) return denied;
   const id = new URL(request.url).searchParams.get("id") || "";
   if (!z.string().uuid().safeParse(id).success) return Response.json({ error: "Unknown conversation." }, { status: 404 });
   const conversation = conversationForDisplay(id);
@@ -17,6 +20,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await ownerGuard();
+  if (denied) return denied;
   if (Number(request.headers.get("content-length") || 0) > MAX_BODY_BYTES) {
     return Response.json({ error: "That message or attachment is too large. Attach a smaller page or paste only the relevant part." }, { status: 413 });
   }

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { agentRequestSchema, agentStreamResponse, toRunInput } from "@/lib/agent/http";
 import { conversationForDisplay } from "@/lib/agent/runner";
 import { db, getAssignments, getCourseMeetings, getCourses, getExams, getSettings, getStudySessions } from "@/lib/db";
+import { readSessionCookie } from "@/lib/session-cookie";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   SocialError,
@@ -106,8 +107,8 @@ async function route(context: Context): Promise<Response> {
   // ----- Auth -----
   if (first === "auth" && second === "register" && method === "POST") {
     limit("mobile-register", 10);
-    const body = await readBody(request, credentials.extend({ displayName: z.string().max(60).default("") }));
-    return json(register(body.username, body.displayName, body.password), 201);
+    const body = await readBody(request, credentials.extend({ displayName: z.string().max(60).default(""), setupCode: z.string().max(200).default("") }));
+    return json(register(body.username, body.displayName, body.password, body.setupCode), 201);
   }
   if (first === "auth" && second === "login" && method === "POST") {
     const body = await readBody(request, credentials);
@@ -183,7 +184,7 @@ async function route(context: Context): Promise<Response> {
     if (!second && method === "GET") return json({ chats: listChats(user.id) });
     if (second && !third && method === "GET") {
       const after = Number(new URL(request.url).searchParams.get("after") || 0);
-      return json({ messages: getMessages(user.id, second, Number.isFinite(after) ? after : 0) });
+      return json(getMessages(user.id, second, Number.isFinite(after) ? after : 0));
     }
     if (second && !third && method === "POST") {
       limit(`chat-send:${user.id}`, 60);
@@ -198,7 +199,8 @@ async function route(context: Context): Promise<Response> {
 /** Entry point for /api/mobile/[...path]: resolves the bearer token and dispatches. */
 export async function handleMobileRequest(request: Request, segments: string[]) {
   const header = request.headers.get("authorization") || "";
-  const token = /^Bearer\s+(.+)$/i.exec(header)?.[1]?.trim() || null;
+  // The iPhone app sends a bearer token; the website sends its session cookie.
+  const token = /^Bearer\s+(.+)$/i.exec(header)?.[1]?.trim() || readSessionCookie(request.headers.get("cookie"));
   try {
     return await route({ request, segments, token, user: userFromToken(token) });
   } catch (error) {

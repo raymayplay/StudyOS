@@ -23,6 +23,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _messages = <ChatMessage>[];
   bool _loading = true;
+  int _readUpTo = 0;
   bool _sending = false;
   String? _error;
   Timer? _poll;
@@ -51,10 +52,11 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _fetch() async {
     try {
-      final messages = await widget.session.api!.messages(widget.friend.id, after: _lastId);
+      final result = await widget.session.api!.messages(widget.friend.id, after: _lastId);
       if (!mounted) return;
       setState(() {
-        _merge(messages);
+        _merge(result.messages);
+        _readUpTo = result.readUpTo;
         _error = null;
       });
     } on ApiException catch (error) {
@@ -126,7 +128,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   child: Center(child: Text('${relativeDay(message.createdAt, DateTime.now())} ${clockTime(message.createdAt)}', style: theme.textTheme.bodySmall)),
                                 ),
                               Bubble(text: message.body, mine: mine),
-                              if (isLatestMine && message.read) Padding(padding: const EdgeInsets.only(right: 4), child: Text('Read', style: theme.textTheme.bodySmall)),
+                              if (isLatestMine && (message.read || message.id <= _readUpTo)) Padding(padding: const EdgeInsets.only(right: 4), child: Text('Read', style: theme.textTheme.bodySmall)),
                             ],
                           );
                         },

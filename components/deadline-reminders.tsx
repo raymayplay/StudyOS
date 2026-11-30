@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { X } from "lucide-react";
 
 type ReminderDeadline = {
   id: string;
@@ -69,7 +70,38 @@ export function ReminderNotificationStatus() {
   );
 }
 
+const DISMISS_KEY = "studyos-reminder-banner-dismissed";
+const dismissListeners = new Set<() => void>();
+
+function readDismissed() {
+  try {
+    return localStorage.getItem(DISMISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function dismiss() {
+  try {
+    localStorage.setItem(DISMISS_KEY, "1");
+  } catch {
+    // Storage unavailable: hide for this page view only.
+  }
+  dismissed = true;
+  dismissListeners.forEach((listener) => listener());
+}
+
+let dismissed = false;
+
 export function DeadlineReminders({ deadlines }: { deadlines: ReminderDeadline[] }) {
+  const isDismissed = useSyncExternalStore(
+    (listener) => {
+      dismissListeners.add(listener);
+      return () => dismissListeners.delete(listener);
+    },
+    () => dismissed || readDismissed(),
+    () => true,
+  );
   const permission = useSyncExternalStore(
     subscribeToPermissionChange,
     getPermissionSnapshot,
@@ -112,11 +144,13 @@ export function DeadlineReminders({ deadlines }: { deadlines: ReminderDeadline[]
     return () => window.clearInterval(intervalId);
   }, [deadlines, permission]);
 
-  if (permission === "granted") return null;
+  if (permission === "granted" || isDismissed) return null;
+  const close = <button type="button" onClick={dismiss} aria-label="Dismiss" className="absolute right-2 top-2 rounded-full p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"><X className="h-4 w-4" /></button>;
 
   if (permission === "unsupported") {
     return (
-      <div className="fixed bottom-20 left-4 right-4 z-30 max-w-sm sm:left-auto rounded-2xl border border-amber-400/25 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-xl">
+      <div className="reminder-toast fixed bottom-20 left-4 right-4 z-30 max-w-sm sm:left-auto rounded-2xl border border-amber-400/25 bg-slate-950/95 p-4 pr-10 text-sm text-slate-200 shadow-xl">
+        {close}
         This browser does not support deadline notifications.
       </div>
     );
@@ -124,14 +158,16 @@ export function DeadlineReminders({ deadlines }: { deadlines: ReminderDeadline[]
 
   if (permission === "denied") {
     return (
-      <div className="fixed bottom-20 left-4 right-4 z-30 max-w-sm sm:left-auto rounded-2xl border border-amber-400/25 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-xl">
+      <div className="reminder-toast fixed bottom-20 left-4 right-4 z-30 max-w-sm sm:left-auto rounded-2xl border border-amber-400/25 bg-slate-950/95 p-4 pr-10 text-sm text-slate-200 shadow-xl">
+        {close}
         Deadline reminders are blocked. Allow notifications for StudyOS in your browser settings to enable them.
       </div>
     );
   }
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 z-30 max-w-sm sm:left-auto rounded-2xl border border-violet-400/30 bg-slate-950/95 p-4 shadow-xl">
+    <div className="reminder-toast fixed bottom-20 left-4 right-4 z-30 max-w-sm sm:left-auto rounded-2xl border border-violet-400/30 bg-slate-950/95 p-4 pr-10 shadow-xl">
+      {close}
       <p className="text-sm font-semibold text-white">Get deadline reminders</p>
       <p className="mt-1 text-xs leading-5 text-slate-300">
         Browser notifications arrive the day before and on the morning of each deadline while StudyOS is open.

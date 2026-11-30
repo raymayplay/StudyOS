@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Bot, Check, CircleAlert, Loader2, Mic, MicOff, Paperclip, Plus, Send, ShieldAlert, Sparkles, X } from "lucide-react";
 
 import { extractUnipaPageForAgent } from "@/lib/unipa";
@@ -78,6 +78,7 @@ function RichText({ text }: { text: string }) {
 
 export function StudyAgent() {
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -300,7 +301,8 @@ export function StudyAgent() {
   }
 
   return <>
-    {!open && <button type="button" onClick={() => { setOpen(true); requestAnimationFrame(() => inputRef.current?.focus()); }} className="agent-launcher fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-indigo-500 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-violet-950/40 transition hover:brightness-110" aria-label="Open the StudyOS agent">
+    {/* Hidden inside a friend chat so it never covers the message box. */}
+    {!open && !pathname.startsWith("/chats/") && <button type="button" onClick={() => { setOpen(true); requestAnimationFrame(() => inputRef.current?.focus()); }} className="agent-launcher fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-indigo-500 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-violet-950/40 transition hover:brightness-110" aria-label="Open the StudyOS agent">
       <Sparkles className="h-4 w-4" /> Ask StudyOS
     </button>}
 

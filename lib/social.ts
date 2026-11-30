@@ -51,8 +51,27 @@ export function validateUsername(username: string) {
   if (!/^[a-z0-9_.]{3,24}$/i.test(username)) throw new SocialError("Usernames are 3–24 letters, numbers, dots, or underscores.");
 }
 
-export function register(username: string, displayName: string, password: string) {
+export function hasAnyUser() {
+  return Boolean(db.prepare("SELECT 1 FROM users LIMIT 1").get());
+}
+
+/** True when the next account will become the owner and STUDYOS_SETUP_CODE must be entered. */
+export function ownerSetupCodeRequired() {
+  return !hasAnyUser() && Boolean(process.env.STUDYOS_SETUP_CODE?.trim());
+}
+
+function setupCodeMatches(code: string) {
+  const expected = Buffer.from(process.env.STUDYOS_SETUP_CODE?.trim() ?? "");
+  const actual = Buffer.from(code.trim());
+  return expected.length > 0 && expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+export function register(username: string, displayName: string, password: string, setupCode = "") {
   validateUsername(username);
+  // On a public server, only the person holding the setup code may create the owner account.
+  if (ownerSetupCodeRequired() && !setupCodeMatches(setupCode)) {
+    throw new SocialError("Enter the setup code from your server settings to create the owner account.", 403);
+  }
   const name = displayName.trim().slice(0, 60) || username;
   if (password.length < 8 || password.length > 200) throw new SocialError("Passwords must be at least 8 characters.");
   if (db.prepare("SELECT 1 FROM users WHERE username = ?").get(username)) throw new SocialError("That username is taken.", 409);
@@ -89,6 +108,11 @@ export function updateProfile(userId: string, displayName: string) {
   const name = displayName.trim().slice(0, 60);
   if (!name) throw new SocialError("Enter a display name.");
   db.prepare("UPDATE users SET display_name = ? WHERE id = ?").run(name, userId);
+}
+
+export function getUser(userId: string): PublicUser | null {
+  const row = db.prepare("SELECT id, username, display_name, is_owner FROM users WHERE id = ?").get(userId) as UserRow | undefined;
+  return row ? toPublic(row) : null;
 }
 
 // ---------- Friends ----------
@@ -192,7 +216,9 @@ export function getMessages(userId: string, otherUserId: string, afterId = 0) {
       `SELECT * FROM messages WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?) ORDER BY id DESC LIMIT 100`,
     ).all(userId, otherUserId, otherUserId, userId) as MessageRow[]).reverse();
   db.prepare("UPDATE messages SET read_at = datetime('now') WHERE sender_id = ? AND recipient_id = ? AND read_at IS NULL").run(otherUserId, userId);
-  return rows.map(toMessage);
+  // Highest message of mine the friend has read, so clients can update "Read" on older messages too.
+  const readUpTo = (db.prepare("SELECT MAX(id) AS id FROM messages WHERE sender_id = ? AND recipient_id = ? AND read_at IS NOT NULL").get(userId, otherUserId) as { id: number | null }).id ?? 0;
+  return { messages: rows.map(toMessage), readUpTo };
 }
 
 export function listChats(userId: string) {

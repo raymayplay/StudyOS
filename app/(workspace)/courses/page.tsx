@@ -12,8 +12,10 @@ import {
 import { AssignmentCompletion } from "@/components/assignment-completion";
 import { UnipaCourseImport } from "@/components/unipa-course-import";
 import { getAssignments, getCourses, getExams } from "@/lib/db";
+import { requireOwner } from "@/lib/auth";
 
 export default async function CoursesPage() {
+  await requireOwner();
   const courses = getCourses();
   const exams = getExams();
   const assignments = getAssignments();

@@ -17,11 +17,17 @@ StudyOS is a local-first academic workspace for managing courses, deadlines, upl
 - Progress tracking with study sessions
 - SQLite persistence
 
-## iPhone app, friends, and chat
+## No computer? Use StudyOS on your iPhone
 
-`mobile/` contains a Flutter iPhone app with Today, the AI assistant, friends, and chat. See [`mobile/README.md`](mobile/README.md) to install it on your phone (requires a Mac with Xcode).
+StudyOS can run online and be installed on your iPhone's Home Screen like an app, with no computer needed. Follow **[docs/deploy-from-phone.md](docs/deploy-from-phone.md)**: it uses Render (one-click via `render.yaml`) and Google Gemini for the AI.
 
-The app talks to this server's `/api/mobile` API. Accounts live in `data/studyos.db` with scrypt-hashed passwords and hashed sign-in tokens. The first account created becomes the server **owner** and is the only account that can see the study workspace or use the assistant from the app. Anyone else who creates an account on your server gets friends and chat only. Friends must be able to reach your server (same Wi-Fi or your Tailscale network) to chat with you. The web UI itself still has no sign-in, so keep StudyOS on a trusted network as described below.
+## Accounts, friends, and chat
+
+StudyOS has sign-in. The first account becomes the **owner** and is the only one who can see the study workspace (courses, deadlines, PDFs, planner) and use the AI assistant. Anyone else who signs up gets **Friends** and **Chats** only: add people by username, accept requests, and message each other. Passwords are hashed with scrypt and sign-in tokens are stored hashed in `data/studyos.db`.
+
+On a public server, set `STUDYOS_SETUP_CODE` so only you can create the owner account (the Render blueprint generates it). `STUDYOS_DATA_DIR` moves the database and uploads to a persistent disk.
+
+`mobile/` also contains an optional native Flutter iPhone app using the same features. Building it requires a Mac with Xcode; see [`mobile/README.md`](mobile/README.md). The Home Screen web app needs neither.
 
 ## StudyOS agent and YGU UNIPA
 
@@ -57,7 +63,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000> on that computer. `npm ci` installs the app's JavaScript and native SQLite dependencies; no global Next.js install is needed. Keep `package-lock.json` with the code and use `npm ci` when setting up or refreshing another computer.
+Open <http://localhost:3000> on that computer and create your owner account (the first account). `npm ci` installs the app's JavaScript and native SQLite dependencies; no global Next.js install is needed. Keep `package-lock.json` with the code and use `npm ci` when setting up or refreshing another computer.
 
 To run a production build instead of the development server:
 
@@ -113,5 +119,5 @@ Browser reminders are checked while StudyOS is open and send alerts at 9:00 AM o
 - Data is stored in `data/studyos.db`.
 - Uploaded PDFs are saved under `uploads/`.
 - The database and uploaded files stay on the computer running StudyOS; connecting another device does not copy them there. Running a separate clone on a second computer starts with separate data. To move existing data, copy the `data` folder and `uploads` folder to the new computer while StudyOS is stopped; keep backups private.
-- StudyOS has no sign-in or per-user permissions. Keep it on your device or a trusted private network.
+- Everyone signs in. Only the owner account can open the study workspace; other accounts get friends and chat.
 - PDF uploads are limited to 25 MB per request.

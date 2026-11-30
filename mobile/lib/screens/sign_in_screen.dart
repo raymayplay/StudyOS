@@ -17,6 +17,7 @@ class _SignInScreenState extends State<SignInScreen> {
   final _username = TextEditingController();
   final _displayName = TextEditingController();
   final _password = TextEditingController();
+  final _setupCode = TextEditingController();
   bool _createAccount = false;
   bool _busy = false;
   bool _showPassword = false;
@@ -24,7 +25,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   void dispose() {
-    for (final controller in [_server, _username, _displayName, _password]) {
+    for (final controller in [_server, _username, _displayName, _password, _setupCode]) {
       controller.dispose();
     }
     super.dispose();
@@ -43,6 +44,7 @@ class _SignInScreenState extends State<SignInScreen> {
         password: _password.text,
         createAccount: _createAccount,
         displayName: _displayName.text,
+        setupCode: _setupCode.text,
       );
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -152,6 +154,18 @@ class _SignInScreenState extends State<SignInScreen> {
                           return null;
                         },
                       ),
+                      if (_createAccount) ...[
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _setupCode,
+                          autocorrect: false,
+                          decoration: const InputDecoration(
+                            labelText: 'Setup code (owner only)',
+                            prefixIcon: Icon(Icons.key_rounded),
+                            helperText: 'Only needed for the first account on a hosted server.',
+                          ),
+                        ),
+                      ],
                       if (_error != null) ...[
                         const SizedBox(height: 16),
                         Text(_error!, style: TextStyle(color: theme.colorScheme.error)),

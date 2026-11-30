@@ -1,8 +1,10 @@
 import StudyChart from "@/components/study-chart";
 import { completeStudySession, createStudySession } from "@/lib/actions";
 import { getCourses, getStudySessions } from "@/lib/db";
+import { requireOwner } from "@/lib/auth";
 
 export default async function ProgressPage() {
+  await requireOwner();
   const courses = getCourses();
   const sessions = getStudySessions();
   const completed = sessions.filter((session) => session.status === "completed").length;

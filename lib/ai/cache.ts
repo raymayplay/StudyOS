@@ -5,14 +5,6 @@ import { z } from "zod";
 
 import { db } from "@/lib/db";
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS document_analysis_cache (
-    file_hash TEXT PRIMARY KEY,
-    analysis_json TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-`);
-
 const cachedAnalysisSchema = z.object({
   summary: z.string().trim().min(1).max(1500),
   topics: z.array(z.object({

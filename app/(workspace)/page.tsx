@@ -6,10 +6,12 @@ import { OpenAgentButton } from "@/components/open-agent-button";
 import { getDashboardData, getSettings } from "@/lib/db";
 import { getAIStudyPlan } from "@/lib/planning-ai";
 import { daysFromToday, isDueWithinDays } from "@/lib/deadlines";
+import { requireOwner } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  await requireOwner();
   const data = getDashboardData();
   const settings = getSettings();
   const { plan, source, error: aiError } = await getAIStudyPlan();

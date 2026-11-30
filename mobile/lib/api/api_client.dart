@@ -79,8 +79,8 @@ class ApiClient {
     return AuthResult(data['token'] as String, AppUser.fromJson(data['user'] as Map<String, dynamic>));
   }
 
-  Future<AuthResult> register(String username, String displayName, String password) async {
-    final data = await _send('POST', 'auth/register', body: {'username': username, 'displayName': displayName, 'password': password});
+  Future<AuthResult> register(String username, String displayName, String password, {String setupCode = ''}) async {
+    final data = await _send('POST', 'auth/register', body: {'username': username, 'displayName': displayName, 'password': password, 'setupCode': setupCode});
     return AuthResult(data['token'] as String, AppUser.fromJson(data['user'] as Map<String, dynamic>));
   }
 
@@ -122,9 +122,13 @@ class ApiClient {
     return (data['chats'] as List? ?? const []).whereType<Map<String, dynamic>>().map(ChatSummary.fromJson).toList();
   }
 
-  Future<List<ChatMessage>> messages(String friendId, {int after = 0}) async {
+  /// New messages after [after], plus the highest of my message ids the friend has read.
+  Future<({List<ChatMessage> messages, int readUpTo})> messages(String friendId, {int after = 0}) async {
     final data = await _send('GET', 'chats/${Uri.encodeComponent(friendId)}', query: after > 0 ? {'after': '$after'} : null);
-    return (data['messages'] as List? ?? const []).whereType<Map<String, dynamic>>().map(ChatMessage.fromJson).toList();
+    return (
+      messages: (data['messages'] as List? ?? const []).whereType<Map<String, dynamic>>().map(ChatMessage.fromJson).toList(),
+      readUpTo: (data['readUpTo'] as num?)?.toInt() ?? 0,
+    );
   }
 
   Future<ChatMessage> sendMessage(String friendId, String body) async =>

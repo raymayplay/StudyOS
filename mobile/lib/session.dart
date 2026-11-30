@@ -80,10 +80,10 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> signIn({required String server, required String username, required String password, bool createAccount = false, String displayName = ''}) async {
+  Future<void> signIn({required String server, required String username, required String password, bool createAccount = false, String displayName = '', String setupCode = ''}) async {
     final client = ApiClient(normalizeServerUrl(server), client: httpClient);
     final result = createAccount
-        ? await client.register(username.trim(), displayName.trim(), password)
+        ? await client.register(username.trim(), displayName.trim(), password, setupCode: setupCode.trim())
         : await client.login(username.trim(), password);
     client.token = result.token;
     await store.write(_serverKey, server.trim());

@@ -3,10 +3,12 @@ import { CalendarClock, Plus, Sparkles } from "lucide-react";
 import { deleteCourseMeeting, saveCourseMeeting } from "@/lib/actions";
 import { getCourseMeetings, getCourses } from "@/lib/db";
 import { OpenAgentButton } from "@/components/open-agent-button";
+import { requireOwner } from "@/lib/auth";
 
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-export default function TimetablePage() {
+export default async function TimetablePage() {
+  await requireOwner();
   const courses = getCourses();
   const meetings = getCourseMeetings();
   const courseById = new Map(courses.map((course) => [course.id, course]));

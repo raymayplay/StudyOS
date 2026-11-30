@@ -4,6 +4,7 @@ import { BellRing, CalendarClock, CheckCircle2, Clock3 } from "lucide-react";
 import { AssignmentCompletion } from "@/components/assignment-completion";
 import { ReminderNotificationStatus } from "@/components/deadline-reminders";
 import { getAssignments, getCourses, getExams } from "@/lib/db";
+import { requireOwner } from "@/lib/auth";
 
 function parseLocalDate(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
@@ -21,7 +22,8 @@ function formatDate(value: string) {
   });
 }
 
-export default function RemindersPage() {
+export default async function RemindersPage() {
+  await requireOwner();
   const courses = getCourses();
   const courseNames = new Map(courses.map((course) => [course.id, course.name]));
   const exams = getExams().map((exam) => ({

@@ -2,8 +2,10 @@ import { saveSettings } from "@/lib/actions";
 import { getSettings } from "@/lib/db";
 import { AIStatus } from "@/components/ai-status";
 import { DataBackup } from "@/components/data-backup";
+import { requireOwner } from "@/lib/auth";
 
 export default async function SettingsPage() {
+  await requireOwner();
   const settings = getSettings();
 
   return (

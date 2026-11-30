@@ -5,12 +5,14 @@ import { saveSettings } from "@/lib/actions";
 import { getSettings } from "@/lib/db";
 import { getAIStudyPlan } from "@/lib/planning-ai";
 import { ResourcesLibrary } from "@/components/resources-library";
+import { requireOwner } from "@/lib/auth";
 
 export default async function PlannerPage({
   searchParams,
 }: {
   searchParams?: Promise<{ recovery?: string }>;
 }) {
+  await requireOwner();
   const params = (await searchParams) ?? {};
   const recoveryMode = params.recovery === "true";
   const settings = getSettings();
