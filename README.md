@@ -17,7 +17,11 @@ StudyOS is a local-first academic workspace for managing courses, deadlines, upl
 - Progress tracking with study sessions
 - SQLite persistence
 
-## No computer? Use StudyOS on your iPhone
+## Free iPhone app (no computer needed)
+
+**`pocket/`** is a standalone StudyOS app that installs on an iPhone's Home Screen for free: classes, deadlines, an AI assistant with no API key, study rooms with a shared timer and music queue, friends, and chat. It's live at https://studyos-app-xk06.netlify.app. See [`pocket/README.md`](pocket/README.md).
+
+## No computer? Run the full StudyOS server online
 
 StudyOS can run online and be installed on your iPhone's Home Screen like an app, with no computer needed. Follow **[docs/deploy-from-phone.md](docs/deploy-from-phone.md)**: it uses Render (one-click via `render.yaml`) and Google Gemini for the AI.
 
