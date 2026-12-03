@@ -36,7 +36,7 @@ export function getAIConfig() {
   return { provider, model, endpoint };
 }
 
-function getApiKey(provider: AIProviderName) {
+export function getApiKey(provider: AIProviderName) {
   return provider === "openai"
     ? process.env.OPENAI_API_KEY?.trim()
     : provider === "anthropic"
@@ -55,7 +55,7 @@ function configValue(value: string | undefined, fallback: number, minimum: numbe
   return Number.isFinite(parsed) ? Math.min(Math.max(Math.round(parsed), minimum), maximum) : fallback;
 }
 
-async function fetchWithRetry(
+export async function fetchWithRetry(
   url: string,
   init: RequestInit,
   provider: string,
@@ -92,7 +92,7 @@ async function fetchWithRetry(
   throw new Error(`Could not reach ${provider} after ${maxRetries + 1} attempts. Check its service and network connection.`);
 }
 
-async function parseJsonResponse(response: Response, provider: string) {
+export async function parseJsonResponse(response: Response, provider: string) {
   try {
     return await response.json() as unknown;
   } catch {

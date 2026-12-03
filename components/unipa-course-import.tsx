@@ -4,106 +4,7 @@ import { useActionState, useMemo, useState } from "react";
 import { ClipboardPaste, FileUp, Plus } from "lucide-react";
 
 import { importCourses } from "@/lib/actions";
-
-type ScheduleProfile = "ygu" | "icla";
-type Meeting = { dayOfWeek: number; startTime: string; endTime: string; location: string; instructor: string };
-type ImportedCourse = { key: string; name: string; code: string; description: string; color: string; meetings: Meeting[] };
-
-const colors = ["#8b5cf6", "#0ea5e9", "#10b981", "#f59e0b", "#f43f5e", "#14b8a6"];
-const weekdays: Array<[RegExp, number]> = [
-  [/^(sun(day)?|\u65e5)$/i, 0], [/^(mon(day)?|\u6708)$/i, 1], [/^(tue(sday)?|\u706b)$/i, 2],
-  [/^(wed(nesday)?|\u6c34)$/i, 3], [/^(thu(rsday)?|\u6728)$/i, 4], [/^(fri(day)?|\u91d1)$/i, 5], [/^(sat(urday)?|\u571f)$/i, 6],
-];
-const periodTimes: Record<ScheduleProfile, Array<[string, string]>> = {
-  ygu: [["08:30", "10:15"], ["10:25", "12:10"], ["13:00", "14:45"], ["14:55", "16:40"], ["16:50", "18:35"]],
-  icla: [["09:00", "10:15"], ["10:25", "11:40"], ["12:40", "13:55"], ["14:05", "15:20"], ["15:30", "16:45"]],
-};
-
-function matchDay(value: string) {
-  const normalized = value.trim().toLowerCase();
-  return weekdays.find(([pattern]) => pattern.test(normalized))?.[1];
-}
-
-function makeMeeting(details: string, profile: ScheduleProfile): Meeting[] {
-  const dayOfWeek = details.split(/[\s,/]+/).map(matchDay).find((day) => day !== undefined);
-  if (dayOfWeek === undefined) return [];
-  const time = /(\d{1,2}):(\d{2})\s*(?:-|\u2013|\u2014|to|\u301c|~)\s*(\d{1,2}):(\d{2})/i.exec(details);
-  if (time) return [{ dayOfWeek, startTime: `${time[1].padStart(2, "0")}:${time[2]}`, endTime: `${time[3].padStart(2, "0")}:${time[4]}`, location: "", instructor: "" }];
-  const periodMatch = /(?:period\s*([1-5])|([1-5])\s*\u9650|[\uff08(]([1-5])[\uff09)]|\b([1-5])\s*(?:st|nd|rd|th)?\s*period\b|(?:^|\s)([1-5])(?:\s|$))/i.exec(details);
-  const period = periodMatch?.slice(1).find(Boolean);
-  if (!period) return [];
-  const [startTime, endTime] = periodTimes[profile][Number(period) - 1];
-  return [{ dayOfWeek, startTime, endTime, location: "", instructor: "" }];
-}
-
-function mergeCourse(target: ImportedCourse[], course: ImportedCourse) {
-  const existing = target.find((item) => item.code.toLowerCase() === course.code.toLowerCase() && item.name.toLowerCase() === course.name.toLowerCase());
-  if (!existing) {
-    target.push(course);
-    return;
-  }
-  existing.description = [...new Set([existing.description, course.description].filter(Boolean))].join(" · ").slice(0, 800);
-  for (const meeting of course.meetings) {
-    if (!existing.meetings.some((item) => item.dayOfWeek === meeting.dayOfWeek && item.startTime === meeting.startTime && item.endTime === meeting.endTime)) existing.meetings.push(meeting);
-  }
-}
-
-function parseCourseRows(value: string, profile: ScheduleProfile): ImportedCourse[] {
-  const rows = value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-    .map((line) => line.split(line.includes("\t") ? "\t" : line.includes(",") ? "," : /\s{2,}/).map((cell) => cell.trim()).filter(Boolean));
-  if (!rows.length) return [];
-  const first = rows[0].join(" ").toLowerCase();
-  const dataRows = /(course|class|subject|\u79d1\u76ee|\u6388\u696d|\u66dc\u65e5|\u6642\u9593\u5272)/.test(first) ? rows.slice(1) : rows;
-  const imported: ImportedCourse[] = [];
-  for (const [index, cells] of dataRows.slice(0, 160).entries()) {
-    if (!cells.length) continue;
-    const leadingNumber = /^\d+$/.test(cells[0]);
-    const codeCandidate = cells[leadingNumber ? 1 : 0] ?? "";
-    const hasCode = /[a-zA-Z]/.test(codeCandidate) || /^\d{4,}$/.test(codeCandidate);
-    const nameIndex = hasCode ? (leadingNumber ? 2 : 1) : 0;
-    const name = (cells[nameIndex] ?? "").trim();
-    if (!name || /^(period|class|course|subject|\u6642\u9650|\u6642\u9650)$/i.test(name)) continue;
-    const details = cells.filter((_, cellIndex) => cellIndex !== nameIndex && cellIndex !== (hasCode ? (leadingNumber ? 1 : 0) : -1));
-    const description = details.join(" · ").slice(0, 800);
-    const code = (hasCode ? codeCandidate : `UNIPA-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 55) || index + 1}`).slice(0, 80);
-    mergeCourse(imported, {
-      key: `${code}-${name}-${index}`,
-      name: name.slice(0, 160), code, description, color: colors[index % colors.length],
-      meetings: makeMeeting(cells.join(" "), profile),
-    });
-  }
-  return imported;
-}
-
-function extractUnipaHtml(html: string) {
-  const document = new DOMParser().parseFromString(html, "text/html");
-  const tables = Array.from(document.querySelectorAll("table"));
-  const output: string[] = [];
-  for (const table of tables) {
-    const rows = Array.from(table.querySelectorAll("tr")).map((row) => Array.from(row.querySelectorAll("th,td")).map((cell) => (cell as HTMLElement).innerText || cell.textContent || "").map((value) => value.split(/[\r\n]+/).map((part) => part.trim()).filter(Boolean).join(" | ")));
-    for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
-      const row = rows[rowIndex];
-      const dayColumns = row.map((value, index) => ({ value, index, day: matchDay(value) })).filter((item): item is { value: string; index: number; day: number } => item.day !== undefined);
-      if (dayColumns.length < 3) continue;
-      for (const classRow of rows.slice(rowIndex + 1)) {
-        const period = /([1-5])\s*(?:st|nd|rd|th)?\s*(?:period|\u9650)/i.exec(classRow[0] || "")?.[1] || /^([1-5])$/.exec(classRow[0] || "")?.[1];
-        if (!period) continue;
-        for (const column of dayColumns) {
-          const cellText = classRow[column.index]?.trim();
-          if (!cellText || /^(?:-|\u2014|\u2013|\s)+$/.test(cellText)) continue;
-          const parts = cellText.split(/\s*\|\s*/).filter(Boolean);
-          const code = parts.find((part) => /\b[A-Z]{2,}[A-Z0-9/-]*\d[A-Z0-9/-]*\b/.test(part));
-          const name = parts.find((part) => part !== code && !/\b(?:room|classroom)\b/i.test(part)) || parts[0];
-          if (!name) continue;
-          const room = parts.find((part) => /\b(?:room|classroom|[A-Z]\d{2,4})\b/i.test(part)) || "";
-          output.push([code || `UNIPA-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 55)}`, name, parts.filter((part) => part !== name && part !== code && part !== room).join(" "), `${column.value} Period ${period}`, room].join("\t"));
-        }
-      }
-      break;
-    }
-  }
-  return output.join("\n") || Array.from(document.querySelectorAll("table tr")).map((row) => Array.from(row.querySelectorAll("th,td")).map((cell) => cell.textContent?.replace(/\s+/g, " ").trim() || "").join("\t")).join("\n");
-}
+import { extractUnipaHtml, parseCourseRows, type ScheduleProfile } from "@/lib/unipa";
 
 export function UnipaCourseImport() {
   const [pasted, setPasted] = useState("");
@@ -136,7 +37,7 @@ export function UnipaCourseImport() {
   return <section className="card rounded-3xl p-5">
     <div className="flex items-start gap-3">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-200"><ClipboardPaste className="h-5 w-5" /></div>
-      <div><h3 className="text-lg font-semibold text-white">Import classes from YGU UNIPA</h3><p className="mt-1 text-sm leading-6 text-slate-400">Paste copied rows or choose a saved timetable page. Review and select classes before importing; nothing is sent to UNIPA.</p></div>
+      <div><h3 className="text-lg font-semibold text-white">Import classes from YGU UNIPA</h3><p className="mt-1 text-sm leading-6 text-slate-400">Paste copied rows or choose a saved timetable page. Review and select classes before importing; nothing is sent to UNIPA. Tip: you can also attach the page or paste rows into the StudyOS agent and ask it to set up your timetable.</p></div>
     </div>
     <label className="mt-4 block text-sm font-medium text-slate-200">Pasted course list<textarea value={pasted} onChange={(event) => updatePasted(event.target.value)} placeholder={"Course code\tCourse name\tInstructor\tDay / period\tRoom\nDATA100\tIntroduction to Computer Science\tParida\tTue 3\tC201"} className="mt-2 min-h-32 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-sm text-white placeholder:text-slate-500" /></label>
     <label className="mt-3 block max-w-sm text-sm font-medium text-slate-200">Timetable profile<select value={profile} onChange={(event) => setProfile(event.target.value as ScheduleProfile)} className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-white"><option value="ygu">YGU standard · 105 minute classes</option><option value="icla">iCLA · 75 minute classes</option></select></label>

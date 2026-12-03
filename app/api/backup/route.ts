@@ -4,11 +4,15 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { uploadsDir } from "@/lib/paths";
+import { ownerGuard } from "@/lib/auth";
 
 export const runtime = "nodejs";
 const tables = ["courses", "exams", "assignments", "documents", "topics", "resources", "study_sessions", "document_questions", "document_notes", "app_settings"] as const;
 
 export async function GET() {
+  const denied = await ownerGuard();
+  if (denied) return denied;
   const backup: Record<string, unknown> = { format: "studyos-backup", version: 1, exportedAt: new Date().toISOString(), tables: {}, uploads: [] };
   const rows: Record<string, unknown> = {};
   for (const table of tables) rows[table] = db.prepare(`SELECT * FROM ${table}`).all();
@@ -23,6 +27,8 @@ export async function GET() {
 const backupSchema = z.object({ format: z.literal("studyos-backup"), version: z.literal(1), tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))), uploads: z.array(z.object({ documentId: z.string(), fileName: z.string(), data: z.string() })).default([]) });
 
 export async function POST(request: Request) {
+  const denied = await ownerGuard();
+  if (denied) return denied;
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 100 * 1024 * 1024) return NextResponse.json({ error: "Backup exceeds the 100 MB import limit." }, { status: 413 });
   let raw: unknown;
@@ -36,7 +42,7 @@ export async function POST(request: Request) {
   const backup = parsed.data;
   const uploadById = new Map(backup.uploads.map((file) => [file.documentId, file]));
   const documentRows = backup.tables.documents ?? [];
-  const uploadDir = path.join(process.cwd(), "uploads");
+  const uploadDir = uploadsDir;
   fs.mkdirSync(uploadDir, { recursive: true });
   const filePaths = new Map<string, string>();
   try {

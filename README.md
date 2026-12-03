@@ -2,8 +2,11 @@
 
 StudyOS is a local-first academic workspace for managing courses, deadlines, uploaded lecture notes, and study planning.
 
+> **New:** see [CHANGES.md](CHANGES.md) for everything added recently, including the free iPhone app with study rooms in [`pocket/`](pocket/README.md).
+
 ## Features
 
+- **StudyOS agent**: a chat assistant on every page that understands plain English or Japanese and does the work itself with tools: plans study sessions around your classes, adds/moves/completes deadlines and classes, reads and searches your PDFs, saves notes, and sets up your timetable from YGU UNIPA. Deletions always pause for your approval.
 - Course, exam, and assignment management
 - Reminder center with assignment completion tracking
 - Calendar overview for academic deadlines
@@ -15,6 +18,30 @@ StudyOS is a local-first academic workspace for managing courses, deadlines, upl
 - Clearly labeled deadline-based planner fallback when the AI provider is unavailable
 - Progress tracking with study sessions
 - SQLite persistence
+
+## Free iPhone app (no computer needed)
+
+**`pocket/`** is a standalone StudyOS app that installs on an iPhone's Home Screen for free: classes, deadlines, an AI assistant with no API key, study rooms with a shared timer and music queue, friends, and chat. It's live at https://studyos-app-xk06.netlify.app. See [`pocket/README.md`](pocket/README.md).
+
+## No computer? Run the full StudyOS server online
+
+StudyOS can run online and be installed on your iPhone's Home Screen like an app, with no computer needed. Follow **[docs/deploy-from-phone.md](docs/deploy-from-phone.md)**: it uses Render (one-click via `render.yaml`) and Google Gemini for the AI.
+
+## Accounts, friends, and chat
+
+StudyOS has sign-in. The first account becomes the **owner** and is the only one who can see the study workspace (courses, deadlines, PDFs, planner) and use the AI assistant. Anyone else who signs up gets **Friends** and **Chats** only: add people by username, accept requests, and message each other. Passwords are hashed with scrypt and sign-in tokens are stored hashed in `data/studyos.db`.
+
+On a public server, set `STUDYOS_SETUP_CODE` so only you can create the owner account (the Render blueprint generates it). `STUDYOS_DATA_DIR` moves the database and uploads to a persistent disk.
+
+`mobile/` also contains an optional native Flutter iPhone app using the same features. Building it requires a Mac with Xcode; see [`mobile/README.md`](mobile/README.md). The Home Screen web app needs neither.
+
+## StudyOS agent and YGU UNIPA
+
+Click **Ask StudyOS** (bottom-right, or in the sidebar) and describe what you want: no fixed commands. Examples: "plan my week around my classes", "my DATA100 class moved to Thursday 3rd period in C203", "I finished the essay", "quiz me on chapter 2 of my stats PDF", "来週の金曜にレポート提出を追加して".
+
+The agent uses native tool calling on the configured provider (Ollama, OpenAI, Anthropic, or Gemini). For Ollama, use a tool-capable model such as `qwen2.5` or `llama3.1`. Conversations are stored locally in `data/studyos.db`. Every delete (course, class, deadline, study session) is held on the server until you press **Approve** in the chat.
+
+**UNIPA:** StudyOS never logs in to UNIPA or stores your UNIPA password. Instead, open UNIPA in your browser, go to your timetable (時間割) or registered-course page, and either save the page (**Ctrl+S / Cmd+S → "Webpage, HTML only"**) and attach it with the paperclip in the agent chat, or copy the table and paste it into the chat. The agent parses periods into YGU class times (or iCLA times), checks the result, and imports your courses. You can also give it UNIPA notices or assignment lists and it will create the deadlines. The page is converted to text in your browser; only that text is sent to the configured AI provider.
 
 ## Screenshots
 
@@ -42,7 +69,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000> on that computer. `npm ci` installs the app's JavaScript and native SQLite dependencies; no global Next.js install is needed. Keep `package-lock.json` with the code and use `npm ci` when setting up or refreshing another computer.
+Open <http://localhost:3000> on that computer and create your owner account (the first account). `npm ci` installs the app's JavaScript and native SQLite dependencies; no global Next.js install is needed. Keep `package-lock.json` with the code and use `npm ci` when setting up or refreshing another computer.
 
 To run a production build instead of the development server:
 
@@ -98,5 +125,5 @@ Browser reminders are checked while StudyOS is open and send alerts at 9:00 AM o
 - Data is stored in `data/studyos.db`.
 - Uploaded PDFs are saved under `uploads/`.
 - The database and uploaded files stay on the computer running StudyOS; connecting another device does not copy them there. Running a separate clone on a second computer starts with separate data. To move existing data, copy the `data` folder and `uploads` folder to the new computer while StudyOS is stopped; keep backups private.
-- StudyOS has no sign-in or per-user permissions. Keep it on your device or a trusted private network.
+- Everyone signs in. Only the owner account can open the study workspace; other accounts get friends and chat.
 - PDF uploads are limited to 25 MB per request.
