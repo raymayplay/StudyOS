@@ -8,6 +8,7 @@ A free study app that installs on your iPhone's Home Screen. No computer, no App
 
 - **Today:** today's classes, what's due (tap to finish, with undo), study sessions.
 - **Plan:** deadlines, weekly classes (one-tap YGU/iCLA periods), and courses.
+- **UNIPA one-tap import:** add a "Send to StudyOS" bookmark in Safari once (Settings → UNIPA one-tap button). On any UNIPA page, tap it, then **Import from UNIPA** in the Assistant, and your classes (with rooms), assignments, and exams are added. Your UNIPA password never leaves UNIPA, and nothing in UNIPA is changed.
 - **Assistant:** talk normally ("plan my week", "I finished the essay", or paste your UNIPA timetable) and it does it. Deleting anything asks first. Free and built in; no key needed.
 - **Rooms:** study with friends. Join with a 6-letter code, share a focus timer (25/5, 50/10, 90/15), room chat, and a music queue: paste YouTube / YouTube Music links, and everyone hears the same song.
 - **Chats:** add friends by username, then message them (unread badges, read receipts).

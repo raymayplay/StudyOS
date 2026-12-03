@@ -24,15 +24,18 @@ const tabs: Array<{ id: Tab; label: string; icon: typeof Home }> = [
 
 export default function App() {
   const data = useData();
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).has("unipa") ? "assistant" : "today"));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [openChat, setOpenChat] = useState<User | null>(null);
   const [openRoom, setOpenRoom] = useState<string | null>(null);
+  // Arrived from the UNIPA "Send to StudyOS" panel (?unipa=1): open the assistant ready to import.
+  const [unipaHint, setUnipaHint] = useState(() => new URLSearchParams(window.location.search).has("unipa"));
   const [badges, setBadges] = useState({ chats: 0, friends: 0 });
   const signedIn = Boolean(data.account);
 
   useEffect(() => {
     void requestPersistentStorage();
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
   // Netlify's free plan shows a "Powered by Netlify" badge at the bottom of the screen.
@@ -89,7 +92,7 @@ export default function App() {
     <main className="h-full overflow-y-auto">
       {tab === "today" && <Today onAsk={() => go("assistant")} onSettings={() => setSettingsOpen(true)} onPlan={() => go("plan")} />}
       {tab === "plan" && <Plan />}
-      {tab === "assistant" && <Assistant />}
+      {tab === "assistant" && <Assistant unipaHint={unipaHint} onUnipaHintSeen={() => setUnipaHint(false)} />}
       {tab === "rooms" && (!signedIn ? <AccountGate title="Rooms" /> : openRoom ? <RoomView roomId={openRoom} onBack={() => setOpenRoom(null)} /> : <Rooms onOpen={setOpenRoom} />)}
       {tab === "chats" && (!signedIn ? <AccountGate title="Chats" /> : openChat ? <ChatThread friend={openChat} onBack={() => { setOpenChat(null); void refreshBadges(); }} onRead={refreshBadges} /> : <Chats onOpen={setOpenChat} onFindFriends={() => go("friends")} friendRequests={badges.friends} />)}
       {tab === "friends" && (!signedIn ? <AccountGate title="Friends" /> : <Friends onChat={chatWith} onChanged={refreshBadges} onBack={() => go("chats")} />)}

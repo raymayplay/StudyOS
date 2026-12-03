@@ -79,13 +79,46 @@ export function parseCourseRows(value: string, profile: ScheduleProfile): UnipaC
     const details = cells.filter((_, cellIndex) => cellIndex !== nameIndex && cellIndex !== (hasCode ? (leadingNumber ? 1 : 0) : -1));
     const description = details.join(" · ").slice(0, 800);
     const code = (hasCode ? codeCandidate : `UNIPA-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 55) || index + 1}`).slice(0, 80);
+    // Keep the room (e.g. B105, 講義室3) on the class time when a cell looks like one.
+    const room = details.find((cell) => /^[A-Z]{0,2}-?\d{2,4}[A-Z]?$|教室|講義室|\broom\b/i.test(cell)) ?? "";
     mergeCourse(imported, {
       key: `${code}-${name}-${index}`,
       name: name.slice(0, 160), code, description, color: colors[index % colors.length],
-      meetings: makeMeeting(cells.join(" "), profile),
+      meetings: makeMeeting(cells.join(" "), profile).map((meeting) => ({ ...meeting, location: room.slice(0, 160) })),
     });
   }
   return imported;
+}
+
+/**
+ * Convert timetable grids (weekdays across the top, periods down the side) given as tab-separated
+ * text blocks into one tab-separated row per class: code, name, details, "Day Period N", room.
+ * Cells may hold several lines joined with " | " (code, name, room, teacher).
+ */
+export function gridRowsFromTables(text: string) {
+  const output: string[] = [];
+  for (const block of text.split(/\n\s*\n/)) {
+    const rows = block.split(/\r?\n/).map((line) => line.split("\t").map((cell) => cell.trim()));
+    const headerIndex = rows.findIndex((row) => row.filter((cell) => matchDay(cell) !== undefined).length >= 3);
+    if (headerIndex < 0) continue;
+    const dayColumns = rows[headerIndex].map((value, index) => ({ value, index, day: matchDay(value) })).filter((item) => item.day !== undefined);
+    for (const row of rows.slice(headerIndex + 1)) {
+      const firstCell = toFullWidthDigitsAscii(row[0] || "");
+      const period = /([1-7])\s*(?:st|nd|rd|th)?\s*(?:period|\u6642\u9650|\u9650)/i.exec(firstCell)?.[1] || /^([1-7])$/.exec(firstCell)?.[1];
+      if (!period) continue;
+      for (const column of dayColumns) {
+        const cellText = row[column.index]?.trim();
+        if (!cellText || /^(?:-|\u2014|\u2013|\s)+$/.test(cellText)) continue;
+        const parts = cellText.split(/\s*\|\s*/).filter(Boolean);
+        const code = parts.find((part) => /\b[A-Z]{2,}[A-Z0-9/-]*\d[A-Z0-9/-]*\b/.test(part));
+        const name = parts.find((part) => part !== code && !/\b(?:room|classroom)\b/i.test(part) && !/^[A-Z]?\d{2,4}$/.test(part)) || parts[0];
+        if (!name) continue;
+        const room = parts.find((part) => part !== name && /\b(?:room|classroom|[A-Z]\d{2,4})\b|教室|講義室/i.test(part)) || "";
+        output.push([code || `UNIPA-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 55)}`, name, parts.filter((part) => part !== name && part !== code && part !== room).join(" "), `${column.value} Period ${period}`, room].join("\t"));
+      }
+    }
+  }
+  return output.join("\n");
 }
 
 /**

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, Check, CircleAlert, Loader2, Paperclip, ShieldAlert, Sparkles, SquarePen } from "lucide-react";
+import { ArrowUp, Check, CircleAlert, Loader2, Paperclip, ShieldAlert, Sparkles, SquarePen, GraduationCap } from "lucide-react";
 
 import { loadConversation, resolveApprovals, saveConversation, sendMessage, type Conversation } from "../agent";
 import { useData } from "../store";
 import { Button, Empty } from "../ui";
 import { AccountForm } from "./Friends";
+import { UnipaSetup } from "./UnipaSetup";
+import { isUnipaPayload } from "../unipaButton";
 
 /** Renders **bold**, bullet lines, and links safely (no HTML injection). */
 function RichText({ text }: { text: string }) {
@@ -24,7 +26,7 @@ function RichText({ text }: { text: string }) {
   })}</div>;
 }
 
-export function Assistant() {
+export function Assistant({ unipaHint = false, onUnipaHintSeen }: { unipaHint?: boolean; onUnipaHintSeen?: () => void }) {
   const data = useData();
   const [conversation, setConversation] = useState<Conversation>(loadConversation);
   const [input, setInput] = useState("");
@@ -56,6 +58,28 @@ export function Assistant() {
     void run((current, events) => sendMessage(current, text, events));
   };
 
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [unipaNote, setUnipaNote] = useState("");
+
+  // Reads what the "Send to StudyOS" button copied on the UNIPA page.
+  const importFromUnipa = async () => {
+    if (busy) return;
+    setUnipaNote("");
+    onUnipaHintSeen?.();
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      setUnipaNote("Allow Paste when your iPhone asks, or long-press the message box and tap Paste.");
+      return;
+    }
+    if (!isUnipaPayload(text)) {
+      setUnipaNote("Nothing from UNIPA copied yet. Open UNIPA in Safari, tap your Send to StudyOS bookmark, then Copy for StudyOS.");
+      return;
+    }
+    void run((current, events) => sendMessage(current, text, events));
+  };
+
   const pending = conversation.pending?.calls ?? [];
   const approve = (yes: boolean) => void run((current, events) => resolveApprovals(current, Object.fromEntries(pending.map((call) => [call.id, yes && choices[call.id] !== false])), events));
 
@@ -78,7 +102,7 @@ export function Assistant() {
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
       {!data.settings.geminiKey && !data.account && <div className="mt-4"><AccountForm intro="Make a free account (just a username and password) and the assistant is ready. No keys, no setup." /></div>}
 
-      {conversation.items.length === 0 && (data.settings.geminiKey || data.account) && <Empty icon={<Sparkles className="h-6 w-6" />} title="What do you need?" text={'Talk normally, in English or Japanese: "plan my week", "I finished the essay", "DATA100 moved to Thursday 3rd period". To import UNIPA, copy your timetable in Safari and paste it here.'} />}
+      {conversation.items.length === 0 && (data.settings.geminiKey || data.account) && <Empty icon={<Sparkles className="h-6 w-6" />} title="What do you need?" text={'Talk normally, in English or Japanese: "plan my week", "I finished the essay", "DATA100 moved to Thursday 3rd period". For UNIPA, use the Send to StudyOS button on a UNIPA page, then tap Import from UNIPA below.'} />}
 
       <div className="space-y-2 pt-2">
         {conversation.items.map((item, index) => {
@@ -106,9 +130,19 @@ export function Assistant() {
       </div>
     </div>
 
-    <form onSubmit={(event) => { event.preventDefault(); send(); }} className="above-tabbar-margin flex items-end gap-2 border-t border-line bg-bg px-3 py-2">
+    {(data.settings.geminiKey || data.account) && <div className={`border-t border-line bg-bg px-3 pt-2 ${unipaHint ? "pb-1" : ""}`}>
+      {unipaHint && <p className="pb-1.5 text-sm font-medium">Copied from UNIPA? Tap Import to add it.</p>}
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => void importFromUnipa()} disabled={busy} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold disabled:opacity-40 ${unipaHint ? "bg-accent text-white dark:text-[#05070f]" : "bg-accent-soft text-accent"}`}><GraduationCap className="h-4 w-4" /> Import from UNIPA</button>
+        <button type="button" onClick={() => setSetupOpen(true)} className="text-sm text-muted underline-offset-2 hover:underline">How?</button>
+      </div>
+      {unipaNote && <p role="status" className="pt-1.5 text-xs text-muted">{unipaNote}</p>}
+    </div>}
+
+    <form onSubmit={(event) => { event.preventDefault(); if (isUnipaPayload(input)) { const text = input; setInput(""); void run((current, events) => sendMessage(current, text, events)); return; } send(); }} className="above-tabbar-margin flex items-end gap-2 bg-bg px-3 py-2">
       <textarea value={input} onChange={(event) => setInput(event.target.value)} rows={1} placeholder={data.settings.geminiKey || data.account ? "Ask anything, or paste UNIPA…" : "Create your account above first"} disabled={!data.settings.geminiKey && !data.account} aria-label="Message the assistant" className="max-h-40 min-h-[44px] flex-1 resize-none rounded-3xl border border-line bg-surface px-4 py-2.5 outline-none focus:border-accent" />
       <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white disabled:opacity-40 dark:text-[#05070f]">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" />}</button>
     </form>
+    {setupOpen && <UnipaSetup onClose={() => setSetupOpen(false)} />}
   </div>;
 }

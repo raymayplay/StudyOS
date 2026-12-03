@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, LogOut, Upload } from "lucide-react";
+import { Download, ExternalLink, GraduationCap, LogOut, Upload } from "lucide-react";
 
 import { signOut } from "../social";
 import { DEFAULT_MODEL, replaceData, update, useData, type Data } from "../store";
 import { shortDays } from "../dates";
 import { Button, Field, inputClass, Section, Row, Sheet } from "../ui";
 import { AccountForm } from "./Friends";
+import { UnipaSetup } from "./UnipaSetup";
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const data = useData();
@@ -13,6 +14,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const [showKey, setShowKey] = useState(false);
   const [message, setMessage] = useState("");
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const [unipaOpen, setUnipaOpen] = useState(false);
   const settings = data.settings;
   const set = (change: Partial<Data["settings"]>) => update((draft) => void Object.assign(draft.settings, change));
 
@@ -85,6 +87,10 @@ export function Settings({ onClose }: { onClose: () => void }) {
       </div>
     </div>
 
+    <Section title="UNIPA">
+      <Row onClick={() => setUnipaOpen(true)}><GraduationCap className="h-5 w-5 text-accent" /><span className="flex-1">UNIPA one-tap button</span><span className="text-sm text-muted">Set up</span></Row>
+    </Section>
+
     <Section title="Your data">
       <Row onClick={() => void exportBackup()}><Download className="h-5 w-5 text-accent" /><span className="flex-1">Back up (save to Files)</span></Row>
       <Row onClick={() => fileInput.current?.click()}><Upload className="h-5 w-5 text-accent" /><span className="flex-1">Restore from backup</span></Row>
@@ -98,6 +104,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
     </Section>}
 
     {message && <p role="status" className="rounded-xl bg-accent-soft px-3 py-2 text-sm">{message}</p>}
+    {unipaOpen && <UnipaSetup onClose={() => setUnipaOpen(false)} />}
   </Sheet>;
 }
 

@@ -12,6 +12,7 @@ If you only want to use the app, start with **1**.
 **How to install:** open the link in Safari, tap **Share**, then **Add to Home Screen**. No computer, no App Store, no payment.
 
 **What you get**
+- **UNIPA one-tap import (newest):** add a **Send to StudyOS** bookmark in Safari once (Settings → UNIPA one-tap button). On a UNIPA page (timetable, assignments, notices), tap it → **Copy for StudyOS** → in the app, **Assistant → Import from UNIPA**. The assistant adds your classes (with rooms and YGU/iCLA times), assignments, and exams. Your UNIPA password never leaves UNIPA, and nothing in UNIPA is changed.
 - **Today:** today's classes, what's due (tap the circle to finish, with Undo), and study sessions.
 - **Plan:** deadlines, weekly classes (one-tap buttons for YGU or iCLA periods), and courses.
 - **Assistant:** talk normally, for example "plan my week", "I finished the essay", or paste your UNIPA timetable, and it does the work. It asks before deleting anything. It's free and built in; you don't need a key.
