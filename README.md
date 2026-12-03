@@ -2,6 +2,8 @@
 
 StudyOS is a local-first academic workspace for managing courses, deadlines, uploaded lecture notes, and study planning.
 
+> **New:** see [CHANGES.md](CHANGES.md) for everything added recently, including the free iPhone app with study rooms in [`pocket/`](pocket/README.md).
+
 ## Features
 
 - **StudyOS agent**: a chat assistant on every page that understands plain English or Japanese and does the work itself with tools: plans study sessions around your classes, adds/moves/completes deadlines and classes, reads and searches your PDFs, saves notes, and sets up your timetable from YGU UNIPA. Deletions always pause for your approval.
