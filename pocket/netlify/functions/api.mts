@@ -9,6 +9,7 @@ import { Classes } from "../../server/classes.ts";
 import { Rooms, youtubeTitle } from "../../server/rooms.ts";
 import { handleApi } from "../../server/router.ts";
 import { ApiError, Social } from "../../server/social.ts";
+import { UnipaSyncService } from "../../server/unipaSync.ts";
 
 async function generate({ systemInstruction, contents, tools }: GenerateRequest) {
   // AI Gateway injects GEMINI_API_KEY and GOOGLE_GEMINI_BASE_URL after the first production deploy.
@@ -32,7 +33,7 @@ async function generate({ systemInstruction, contents, tools }: GenerateRequest)
 export default async (req: Request) => {
   // Strong consistency so new messages, songs, and timer changes show up on the very next check.
   const store = getStore({ name: "studyos-social", consistency: "strong" });
-  return handleApi(req, { social: new Social(store), rooms: new Rooms(store, youtubeTitle), assistant: new Assistant(store, generate), classes: new Classes(store) });
+  return handleApi(req, { social: new Social(store), rooms: new Rooms(store, youtubeTitle), assistant: new Assistant(store, generate), classes: new Classes(store), unipa: new UnipaSyncService(store) });
 };
 
 export const config: Config = { path: "/api/*" };

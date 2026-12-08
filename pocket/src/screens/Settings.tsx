@@ -8,6 +8,8 @@ import { shortDays } from "../dates";
 import { Button, Field, inputClass, Section, Row, Sheet } from "../ui";
 import { AccountForm } from "./Friends";
 import { UnipaSetup } from "./UnipaSetup";
+import { UnipaLoginSheet } from "./UnipaLoginSheet";
+import { useUnipaLogin } from "../unipaLogin";
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const data = useData();
@@ -16,6 +18,8 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const [message, setMessage] = useState("");
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [unipaOpen, setUnipaOpen] = useState(false);
+  const [unipaLoginOpen, setUnipaLoginOpen] = useState(false);
+  const unipaLogin = useUnipaLogin();
   const settings = data.settings;
   const set = (change: Partial<Data["settings"]>) => update((draft) => void Object.assign(draft.settings, change));
 
@@ -101,6 +105,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
     </div>
 
     <Section title="UNIPA">
+      <Row onClick={() => setUnipaLoginOpen(true)}><GraduationCap className="h-5 w-5 text-accent" /><span className="flex-1">StudyOS signs in for you</span><span className="text-sm text-muted">{unipaLogin ? "On" : "Set up"}</span></Row>
       <Row onClick={() => setUnipaOpen(true)}><GraduationCap className="h-5 w-5 text-accent" /><span className="flex-1">UNIPA one-tap button</span><span className="text-sm text-muted">Set up</span></Row>
     </Section>
 
@@ -118,6 +123,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
 
     {message && <p role="status" className="rounded-xl bg-accent-soft px-3 py-2 text-sm">{message}</p>}
     {unipaOpen && <UnipaSetup onClose={() => setUnipaOpen(false)} />}
+    {unipaLoginOpen && <UnipaLoginSheet onClose={() => setUnipaLoginOpen(false)} />}
   </Sheet>;
 }
 

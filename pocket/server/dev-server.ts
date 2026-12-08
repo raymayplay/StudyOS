@@ -8,12 +8,15 @@ import { Classes } from "./classes.ts";
 import { Rooms } from "./rooms.ts";
 import { handleApi } from "./router.ts";
 import { MemoryKV, Social } from "./social.ts";
+import { UnipaSyncService } from "./unipaSync.ts";
 
 // Local test doubles: in-memory storage, fake video titles, and a fake AI that forwards to FAKE_AI_URL if set.
 const kv = new MemoryKV();
 const services = {
   social: new Social(kv),
   classes: new Classes(kv),
+  // FAKE_UNIPA_ORIGIN lets local tests point the sync at a fake UNIPA on http://127.0.0.1.
+  unipa: new UnipaSyncService(kv, process.env.FAKE_UNIPA_ORIGIN ? (input: string, init?: RequestInit) => fetch(input.replace(/^https:\/\/unipa\.test\.ac\.jp/, process.env.FAKE_UNIPA_ORIGIN as string), init) : fetch),
   rooms: new Rooms(kv, async (videoId: string) => (videoId === "xxxxxxxxxxx" ? null : `Lo-fi study mix ${videoId}`)),
   assistant: new Assistant(kv, async (request) => {
     const response = await fetch(process.env.FAKE_AI_URL || "http://127.0.0.1:8899/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });

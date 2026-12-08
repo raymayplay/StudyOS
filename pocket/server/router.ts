@@ -4,8 +4,9 @@ import type { Assistant } from "./ai.ts";
 import type { Classes } from "./classes.ts";
 import type { Rooms } from "./rooms.ts";
 import { ApiError, Social } from "./social.ts";
+import type { UnipaSyncService } from "./unipaSync.ts";
 
-export type Services = { social: Social; rooms: Rooms; assistant: Assistant; classes: Classes };
+export type Services = { social: Social; rooms: Rooms; assistant: Assistant; classes: Classes; unipa: UnipaSyncService };
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -23,7 +24,7 @@ async function body(req: Request, limit = 20_000): Promise<Record<string, unknow
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const num = (value: unknown) => (typeof value === "number" ? value : undefined);
 
-export async function handleApi(req: Request, { social, rooms, assistant, classes }: Services): Promise<Response> {
+export async function handleApi(req: Request, { social, rooms, assistant, classes, unipa }: Services): Promise<Response> {
   const url = new URL(req.url);
   const [first, second, third, fourth] = url.pathname.replace(/^\/api\//, "").split("/").filter(Boolean).map(decodeURIComponent);
   const token = /^Bearer\s+(.+)$/i.exec(req.headers.get("authorization") ?? "")?.[1] ?? null;
@@ -47,6 +48,12 @@ export async function handleApi(req: Request, { social, rooms, assistant, classe
 
     // ----- Assistant (no API key needed) -----
     if (first === "ai" && method === "POST") return json(await assistant.run(me, await body(req, 400_000)));
+
+    // ----- UNIPA: StudyOS signs in for you (login used once, never stored) -----
+    if (first === "unipa" && second === "sync" && method === "POST") {
+      const data = await body(req, 2_000);
+      return json(await unipa.sync(me, { url: str(data.url), userId: str(data.userId), password: str(data.password) }));
+    }
 
     // ----- Profile & friends -----
     if (first === "me" && method === "GET") return json({ user: me });

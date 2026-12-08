@@ -12,7 +12,12 @@ If you only want to use the app, start with **1**.
 **How to install:** open the link in Safari, tap **Share**, then **Add to Home Screen**. No computer, no App Store, no payment.
 
 **What you get**
-- **Professor mode (newest):** turn it on in Settings to get a **Teach** tab.
+- **StudyOS signs in to UNIPA for you (newest):** in **Assistant**, tap **Sync UNIPA**. The first time, enter your UNIPA address (copy it from Safari on the page where you type your ID and password), your ID, and your password. StudyOS then signs in, reads your timetable, assignments, notices, grades, attendance, and files, and the assistant adds them. Next time, one tap, or just ask "check UNIPA for new assignments".
+  - Your login is saved **only on your phone** (not in backups) and is used just for that sign-in. The server never stores it.
+  - It only **reads** UNIPA. It never submits anything except the sign-in and never presses logout or delete.
+  - It **won't work** if your UNIPA login goes through Microsoft or asks for a 2-step code. Then use the one-tap button below.
+  - Remove it anytime: Settings → UNIPA → StudyOS signs in for you → Forget my UNIPA login.
+- **Professor mode:** turn it on in Settings to get a **Teach** tab.
   - Create a class and share its code; students join from Today → School classes.
   - Take attendance by **swiping photo cards like Tinder**: right = present, left = absent, up = late, with undo. Each swipe is saved instantly.
   - See a by-student report, export it as CSV, and post notes and files (up to 3 MB) for students.

@@ -4,6 +4,7 @@ import { colors, courseOf, getData, newId, update, type Data } from "./store";
 import { dayNames, todayISO } from "./dates";
 import { api } from "./social";
 import { isUnipaPayload, UNIPA_MARKER } from "./unipaButton";
+import { getUnipaLogin, syncUnipa } from "./unipaLogin";
 
 type Json = Record<string, unknown>;
 type Part = { text?: string; thought?: boolean; functionCall?: { name: string; args?: Json; id?: string }; functionResponse?: { name: string; response: Json; id?: string }; thoughtSignature?: string };
@@ -361,6 +362,18 @@ export const tools: Record<string, Tool> = {
     parameters: obj({ classId: S(), title: S(), body: S() }, ["classId", "title"]),
     run: (args) => api(`classes/${encodeURIComponent(str(args.classId))}/notes`, { method: "POST", body: { title: str(args.title), body: str(args.body) } }),
   },
+  sync_unipa: {
+    label: "Signing in to UNIPA",
+    description: "Sign in to the student's UNIPA with their saved login and read their timetable, assignments, notices, grades, attendance, and files. Returns an attachmentId to read with read_attachment. Use when they ask to check, sync, or update from UNIPA.",
+    parameters: obj({}),
+    run: async (_args, conversation) => {
+      if (!getUnipaLogin()) return { ok: false, note: "No UNIPA login saved. Tell the student to tap Sync UNIPA (or Settings → UNIPA → StudyOS signs in for you) and save their UNIPA address, ID and password once." };
+      const result = await syncUnipa();
+      const id = `unipa-${Date.now().toString(36)}`;
+      conversation.attachments = { ...conversation.attachments, [id]: result.text };
+      return { ok: true, attachmentId: id, pages: result.pages, files: result.files, characters: result.text.length };
+    },
+  },
   read_attachment: {
     label: "Reading what you pasted",
     description: "Read a pasted text or UNIPA import by attachmentId, in 10,000-character windows (use offset to continue).",
@@ -425,8 +438,8 @@ Now: ${now.toLocaleString("en-US", { weekday: "long", year: "numeric", month: "l
 - Resolve relative dates ("next Friday", "来週の月曜") from today. Dates YYYY-MM-DD, times HH:MM.
 - Study plans: get_snapshot, list_courses for class times, then schedule_sessions spread before each deadline, outside classes, inside study hours.
 - Deleting pauses for the student's approval automatically; just call the delete tool when deletion is clearly wanted. Finishing homework = update_task done=true.
-- UNIPA: StudyOS never logs in to UNIPA. The student uses the "Send to StudyOS" button on a UNIPA page in Safari, then taps "Import from UNIPA" here (setup: Settings → UNIPA one-tap button). They can also copy and paste a table. Explain this if they ask how.
-- When you receive a UNIPA import (attachment starting "${UNIPA_MARKER}"), read it fully with read_attachment, then:
+- UNIPA: if the student asks to check/sync/update UNIPA (new assignments, timetable, notices, attendance), call sync_unipa, which signs in with the login they saved on this phone, then handle the import as below. If no login is saved, or the sign-in fails (e.g. Microsoft sign-in or a 2-step code), explain the other way: the "Send to StudyOS" button on a UNIPA page in Safari, then "Import from UNIPA" here (setup: Settings → UNIPA one-tap button), or copying and pasting a table.
+- When you receive a UNIPA import (attachment starting "${UNIPA_MARKER}", or from sync_unipa), read it fully with read_attachment, then:
   1. Timetable (時間割 / 履修 / registered courses): parse_unipa with that attachmentId, check the candidates against the text, then import_courses.
   2. Assignments, reports, quizzes (課題 / レポート / 提出期限 / 締切): create each with add_task kind "assignment", using the real due date, under the matching course (add the course first if it's missing).
   3. Exams (試験 / テスト / 期末 / 中間): add_task kind "exam".
