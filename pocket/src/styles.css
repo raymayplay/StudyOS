@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/* Colors follow the iPhone's Light/Dark setting automatically. */
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --surface-2: #e9e9ef;
+  --text: #111827;
+  --muted: #6b7280;
+  --line: rgba(60, 60, 67, 0.14);
+  --accent: #7c3aed;
+  --accent-soft: rgba(124, 58, 237, 0.12);
+  --danger: #e11d48;
+  --ok: #059669;
+  --bubble-them: #e9e9ef;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #05070f;
+    --surface: #111526;
+    --surface-2: #1b2036;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --line: rgba(255, 255, 255, 0.09);
+    --accent: #a78bfa;
+    --accent-soft: rgba(167, 139, 250, 0.16);
+    --danger: #fb7185;
+    --ok: #34d399;
+    --bubble-them: #1f2440;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-bubble: var(--bubble-them);
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+/* In the base layer so Tailwind color/size classes still win on buttons and inputs. */
+@layer base {
+  input, textarea, select, button { font: inherit; color: inherit; }
+  /* 16px+ inputs stop iOS from zooming in on focus. */
+  input, textarea, select { font-size: 16px; }
+  button { cursor: pointer; }
+}
+
+.safe-top { padding-top: env(safe-area-inset-top); }
+/* --badge-space: height of the hosting provider's badge at the bottom of the screen (set by App), so nothing hides behind it. */
+:root { --badge-space: 0px; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.tabbar { bottom: var(--badge-space); }
+.tabbar-space { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom) + var(--badge-space)); }
+.above-tabbar { bottom: calc(4.6rem + env(safe-area-inset-bottom) + var(--badge-space)); }
+.above-tabbar-margin { margin-bottom: calc(4.6rem + env(safe-area-inset-bottom) + var(--badge-space)); }
+.sheet-in { animation: sheet-in 0.22s ease-out; }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }

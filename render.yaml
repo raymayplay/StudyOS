@@ -1,0 +1,31 @@
+# One-click hosting on Render (render.com → New → Blueprint → pick this repository).
+# Everything can be done from a phone browser. See docs/deploy-from-phone.md.
+services:
+  - type: web
+    name: studyos
+    runtime: node
+    # A persistent disk (for your database and PDFs) needs a paid instance type.
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /login
+    disk:
+      name: studyos-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: STUDYOS_DATA_DIR
+        value: /var/data
+      # Only someone with this code can create the owner account. Render generates it;
+      # copy it from the service's Environment tab before you sign up.
+      - key: STUDYOS_SETUP_CODE
+        generateValue: true
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      # Paste your key from Google AI Studio when Render asks.
+      - key: GEMINI_API_KEY
+        sync: false

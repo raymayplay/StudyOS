@@ -135,3 +135,34 @@ main button:active:not(:disabled) {
     transition-duration: 0.01ms !important;
   }
 }
+
+.agent-panel {
+  background: rgba(9, 12, 25, 0.97);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 80px rgba(3, 5, 15, 0.6);
+}
+html[data-theme="light"] .agent-panel { background: rgba(255, 255, 255, 0.98); box-shadow: 0 24px 70px rgba(35, 48, 78, 0.18); }
+html[data-theme="light"] .agent-launcher,
+html[data-theme="light"] .agent-launcher .text-white { color: #fff !important; }
+
+/* iPhone home-screen app: keep content clear of the notch, status bar, and home indicator. */
+.app-header { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+.app-tabbar { padding-bottom: env(safe-area-inset-bottom); }
+.app-sheet { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+.agent-panel { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 767px) {
+  .app-main { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+  .agent-launcher { bottom: calc(5rem + env(safe-area-inset-bottom)) !important; }
+  .reminder-toast { bottom: calc(9rem + env(safe-area-inset-bottom)) !important; }
+}
+@media (min-width: 640px) { .agent-panel { padding-top: 0; padding-bottom: 0; } }
+@media (min-width: 768px) { .app-header { padding-top: 1.25rem; } }
+html[data-theme="light"] .app-tabbar, html[data-theme="light"] .app-sheet { background: rgba(255, 255, 255, 0.96) !important; border-color: rgba(54, 65, 91, .15) !important; }
+/* Phone: message box pinned just above the tab bar, like a messaging app. Desktop: sticks to the bottom of the page. */
+.chat-composer { position: fixed; left: 0; right: 0; margin: 0 !important; bottom: calc(4.35rem + env(safe-area-inset-bottom)); }
+.chat-messages { padding-bottom: 5rem; }
+@media (min-width: 768px) {
+  .chat-composer { position: sticky; bottom: 1rem; }
+  .chat-messages { padding-bottom: 1rem; }
+}
+html[data-theme="light"] .chat-composer, html[data-theme="light"] .chat-composer + *, html[data-theme="light"] header.sticky { background: rgba(255, 255, 255, 0.95) !important; }

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { streamCompletion } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { ownerGuard } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +35,8 @@ function selectPassages(text: string, question: string, excerpt: string) {
 }
 
 export async function POST(request: Request) {
+  const denied = await ownerGuard();
+  if (denied) return denied;
   const rateLimit = checkRateLimit("ai-answer", Number(process.env.AI_RATE_LIMIT_MAX || 20), Number(process.env.AI_RATE_LIMIT_WINDOW_MS || 60_000));
   if (!rateLimit.allowed) {
     return Response.json({ error: `Too many AI requests. Try again in ${rateLimit.retryAfterSeconds} seconds.` }, {
