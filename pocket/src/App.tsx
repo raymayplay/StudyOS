@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarCheck, Headphones, Home, MessageCircle, Sparkles } from "lucide-react";
+import { CalendarCheck, GraduationCap, Headphones, Home, MessageCircle, Sparkles } from "lucide-react";
 
 import { api, type ChatSummary, type FriendLists, type User } from "./social";
 import { requestPersistentStorage, useData } from "./store";
@@ -10,11 +10,22 @@ import { Plan } from "./screens/Plan";
 import { RoomView, Rooms } from "./screens/Rooms";
 import { Settings, Welcome } from "./screens/Settings";
 import { Today } from "./screens/Today";
+import { SchoolClass } from "./screens/SchoolClass";
+import { Teach, TeachClass } from "./screens/Teach";
 import { Badge } from "./ui";
 
-type Tab = "today" | "plan" | "assistant" | "rooms" | "chats" | "friends";
+type Tab = "today" | "plan" | "assistant" | "rooms" | "chats" | "friends" | "teach";
 
-const tabs: Array<{ id: Tab; label: string; icon: typeof Home }> = [
+// Professor mode swaps Rooms for Teach (attendance, roster, notes).
+const professorTabs: Array<{ id: Tab; label: string; icon: typeof Home }> = [
+  { id: "teach", label: "Teach", icon: GraduationCap },
+  { id: "today", label: "Today", icon: Home },
+  { id: "plan", label: "Plan", icon: CalendarCheck },
+  { id: "assistant", label: "Assistant", icon: Sparkles },
+  { id: "chats", label: "Chats", icon: MessageCircle },
+];
+
+const studentTabs: Array<{ id: Tab; label: string; icon: typeof Home }> = [
   { id: "today", label: "Today", icon: Home },
   { id: "plan", label: "Plan", icon: CalendarCheck },
   { id: "assistant", label: "Assistant", icon: Sparkles },
@@ -28,6 +39,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [openChat, setOpenChat] = useState<User | null>(null);
   const [openRoom, setOpenRoom] = useState<string | null>(null);
+  const [openClass, setOpenClass] = useState<string | null>(null);
+  const tabs = data.settings.professorMode ? professorTabs : studentTabs;
   // Arrived from the UNIPA "Send to StudyOS" panel (?unipa=1): open the assistant ready to import.
   const [unipaHint, setUnipaHint] = useState(() => new URLSearchParams(window.location.search).has("unipa"));
   const [badges, setBadges] = useState({ chats: 0, friends: 0 });
@@ -80,6 +93,7 @@ export default function App() {
     // Tapping a tab (even the current one) returns to its main screen, like iOS apps.
     setOpenChat(null);
     setOpenRoom(null);
+    setOpenClass(null);
     setTab(next);
     void refreshBadges();
   };
@@ -90,7 +104,8 @@ export default function App() {
 
   return <div className="h-full">
     <main className="h-full overflow-y-auto">
-      {tab === "today" && <Today onAsk={() => go("assistant")} onSettings={() => setSettingsOpen(true)} onPlan={() => go("plan")} />}
+      {tab === "today" && (openClass ? <SchoolClass classId={openClass} onBack={() => setOpenClass(null)} /> : <Today onAsk={() => go("assistant")} onSettings={() => setSettingsOpen(true)} onPlan={() => go("plan")} onOpenClass={signedIn ? setOpenClass : undefined} />)}
+      {tab === "teach" && (!signedIn ? <AccountGate title="Teach" /> : openClass ? <TeachClass classId={openClass} onBack={() => setOpenClass(null)} /> : <Teach onOpen={setOpenClass} />)}
       {tab === "plan" && <Plan />}
       {tab === "assistant" && <Assistant unipaHint={unipaHint} onUnipaHintSeen={() => setUnipaHint(false)} />}
       {tab === "rooms" && (!signedIn ? <AccountGate title="Rooms" /> : openRoom ? <RoomView roomId={openRoom} onBack={() => setOpenRoom(null)} /> : <Rooms onOpen={setOpenRoom} />)}

@@ -4,10 +4,11 @@ import { BookOpen, Check, ChevronRight, GraduationCap, Settings as SettingsIcon,
 import { courseOf, update, useData, type Task } from "../store";
 import { dayNames, relativeDay, timeOf, todayISO } from "../dates";
 import { Empty, Row, Screen, Section, Toast } from "../ui";
+import { SchoolClassesCard } from "./SchoolClass";
 
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-export function Today({ onAsk, onSettings, onPlan }: { onAsk: () => void; onSettings: () => void; onPlan: () => void }) {
+export function Today({ onAsk, onSettings, onPlan, onOpenClass }: { onAsk: () => void; onSettings: () => void; onPlan: () => void; onOpenClass?: (classId: string) => void }) {
   const data = useData();
   const [undo, setUndo] = useState<Task | null>(null);
   const [installed] = useState(isStandalone);
@@ -87,6 +88,8 @@ export function Today({ onAsk, onSettings, onPlan }: { onAsk: () => void; onSett
           </Row>;
         })}
     </Section>
+
+    {onOpenClass && <SchoolClassesCard onOpen={onOpenClass} />}
 
     {sessions.length > 0 && <Section title="Study sessions">
       {sessions.map((session) => <Row key={session.id}>

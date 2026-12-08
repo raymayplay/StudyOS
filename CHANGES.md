@@ -12,7 +12,15 @@ If you only want to use the app, start with **1**.
 **How to install:** open the link in Safari, tap **Share**, then **Add to Home Screen**. No computer, no App Store, no payment.
 
 **What you get**
-- **UNIPA one-tap import (newest):** add a **Send to StudyOS** bookmark in Safari once (Settings → UNIPA one-tap button). On a UNIPA page (timetable, assignments, notices), tap it → **Copy for StudyOS** → in the app, **Assistant → Import from UNIPA**. The assistant adds your classes (with rooms and YGU/iCLA times), assignments, and exams. Your UNIPA password never leaves UNIPA, and nothing in UNIPA is changed.
+- **Professor mode (newest):** turn it on in Settings to get a **Teach** tab.
+  - Create a class and share its code; students join from Today → School classes.
+  - Take attendance by **swiping photo cards like Tinder**: right = present, left = absent, up = late, with undo. Each swipe is saved instantly.
+  - See a by-student report, export it as CSV, and post notes and files (up to 3 MB) for students.
+  - The assistant can do it for you: "mark everyone present except Ken", "who missed 3 classes?".
+  - Students see the notes and their own attendance.
+  - Photos: students add their own in Settings, or the professor adds them.
+- **UNIPA "Copy all":** the Send to StudyOS button can now read **every** UNIPA section in one tap: timetable, assignments, notices, grades, attendance, syllabus, and materials, plus a list of files. It never follows logout links or submits anything. *Already added the bookmark? Copy the new code from Settings → UNIPA one-tap button and paste it into your bookmark again.*
+- **UNIPA one-tap import:** add a **Send to StudyOS** bookmark in Safari once (Settings → UNIPA one-tap button). On a UNIPA page (timetable, assignments, notices), tap it → **Copy for StudyOS** → in the app, **Assistant → Import from UNIPA**. The assistant adds your classes (with rooms and YGU/iCLA times), assignments, and exams. Your UNIPA password never leaves UNIPA, and nothing in UNIPA is changed.
 - **Today:** today's classes, what's due (tap the circle to finish, with Undo), and study sessions.
 - **Plan:** deadlines, weekly classes (one-tap buttons for YGU or iCLA periods), and courses.
 - **Assistant:** talk normally, for example "plan my week", "I finished the essay", or paste your UNIPA timetable, and it does the work. It asks before deleting anything. It's free and built in; you don't need a key.

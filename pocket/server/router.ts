@@ -1,10 +1,11 @@
 // Routes for the StudyOS API (accounts, friends, chat, study rooms, assistant).
 // Shared by the Netlify function and the local test server.
 import type { Assistant } from "./ai.ts";
+import type { Classes } from "./classes.ts";
 import type { Rooms } from "./rooms.ts";
 import { ApiError, Social } from "./social.ts";
 
-export type Services = { social: Social; rooms: Rooms; assistant: Assistant };
+export type Services = { social: Social; rooms: Rooms; assistant: Assistant; classes: Classes };
 
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -22,7 +23,7 @@ async function body(req: Request, limit = 20_000): Promise<Record<string, unknow
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const num = (value: unknown) => (typeof value === "number" ? value : undefined);
 
-export async function handleApi(req: Request, { social, rooms, assistant }: Services): Promise<Response> {
+export async function handleApi(req: Request, { social, rooms, assistant, classes }: Services): Promise<Response> {
   const url = new URL(req.url);
   const [first, second, third, fourth] = url.pathname.replace(/^\/api\//, "").split("/").filter(Boolean).map(decodeURIComponent);
   const token = /^Bearer\s+(.+)$/i.exec(req.headers.get("authorization") ?? "")?.[1] ?? null;
@@ -92,6 +93,52 @@ export async function handleApi(req: Request, { social, rooms, assistant }: Serv
         await social.send(me, str(data.friendId), `📚 Join my study room "${state.room.name}" in StudyOS: open Rooms → Join → code ${state.room.code}`);
         return json({ ok: true });
       }
+    }
+
+    // ----- Profile photo (used on professors' attendance cards) -----
+    if (first === "photo" && method === "GET") return json(await classes.myPhoto(me));
+    if (first === "photo" && method === "PUT") {
+      const data = await body(req, 300_000);
+      return json(await classes.setMyPhoto(me, data.photo === null ? null : str(data.photo)));
+    }
+
+    // ----- Classes: roster, attendance, notes -----
+    if (first === "classes") {
+      if (!second && method === "GET") return json(await classes.list(me));
+      if (!second && method === "POST") return json(await classes.create(me, str((await body(req)).name)), 201);
+      if (second === "join" && method === "POST") {
+        const data = await body(req);
+        return json(await classes.join(me, str(data.code), str(data.studentNo)));
+      }
+      if (second && third === "leave" && method === "POST") return json(await classes.leave(me, second));
+      if (second && third === "roster" && !fourth && method === "GET") return json({ students: await classes.roster(me, second) });
+      if (second && third === "roster" && !fourth && method === "POST") {
+        const data = await body(req, 300_000);
+        return json(await classes.addStudent(me, second, { name: str(data.name), studentNo: str(data.studentNo), photo: str(data.photo) || undefined }), 201);
+      }
+      if (second && third === "roster" && fourth && method === "PATCH") {
+        const data = await body(req, 300_000);
+        return json(await classes.updateStudent(me, second, fourth, { name: typeof data.name === "string" ? data.name : undefined, studentNo: typeof data.studentNo === "string" ? data.studentNo : undefined, photo: data.photo === null ? null : str(data.photo) || undefined }));
+      }
+      if (second && third === "roster" && fourth && method === "DELETE") return json(await classes.removeStudent(me, second, fourth));
+      if (second && third === "sessions" && !fourth && method === "POST") {
+        const data = await body(req);
+        return json(await classes.startSession(me, second, str(data.title), str(data.date)), 201);
+      }
+      if (second && third === "sessions" && fourth && method === "POST") {
+        const data = await body(req, 100_000);
+        return json(await classes.mark(me, second, fourth, Array.isArray(data.marks) ? data.marks as Array<{ student: string; status: string }> : []));
+      }
+      if (second && third === "sessions" && fourth && method === "DELETE") return json(await classes.unmark(me, second, fourth, url.searchParams.get("student") ?? ""));
+      if (second && third === "attendance" && method === "GET") return json(await classes.attendance(me, second));
+      if (second && third === "notes" && !fourth && method === "GET") return json(await classes.notes(me, second));
+      if (second && third === "notes" && !fourth && method === "POST") {
+        const data = await body(req, 4_700_000);
+        const file = data.file as { name?: unknown; type?: unknown; data?: unknown } | undefined;
+        return json(await classes.postNote(me, second, { title: str(data.title), body: str(data.body), file: file && typeof file.data === "string" ? { name: str(file.name), type: str(file.type), data: file.data } : undefined }), 201);
+      }
+      if (second && third === "notes" && fourth && method === "DELETE") return json(await classes.deleteNote(me, second, fourth));
+      if (second && third === "files" && fourth && method === "GET") return json(await classes.file(me, second, fourth));
     }
 
     return json({ error: "Not found." }, 404);

@@ -36,7 +36,7 @@ export function UnipaSetup({ onClose }: { onClose: () => void }) {
       <ol className="mt-2 list-decimal space-y-2 pl-5 text-[15px]">
         <li>Open <b>UNIPA</b> in Safari, log in, and go to your <b>timetable (時間割)</b>, <b>assignments (課題)</b>, or <b>notices</b>.</li>
         <li>Tap the address bar, type <b>Send</b>, and tap <b>Send to StudyOS</b> (or open it from Bookmarks).</li>
-        <li>Tap <b>Copy for StudyOS</b> in the panel that appears.</li>
+        <li>In the panel that appears, tap <b>Copy all of UNIPA</b> to read every section (timetable, assignments, notices, grades, files), or <b>Copy this page</b>.</li>
         <li>Open the StudyOS app → <b>Assistant</b> → <b>Import from UNIPA</b>.</li>
       </ol>
     </div>

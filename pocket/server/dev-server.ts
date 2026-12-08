@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { Assistant } from "./ai.ts";
+import { Classes } from "./classes.ts";
 import { Rooms } from "./rooms.ts";
 import { handleApi } from "./router.ts";
 import { MemoryKV, Social } from "./social.ts";
@@ -12,6 +13,7 @@ import { MemoryKV, Social } from "./social.ts";
 const kv = new MemoryKV();
 const services = {
   social: new Social(kv),
+  classes: new Classes(kv),
   rooms: new Rooms(kv, async (videoId: string) => (videoId === "xxxxxxxxxxx" ? null : `Lo-fi study mix ${videoId}`)),
   assistant: new Assistant(kv, async (request) => {
     const response = await fetch(process.env.FAKE_AI_URL || "http://127.0.0.1:8899/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, GraduationCap, LogOut, Upload } from "lucide-react";
+import { Camera, Download, ExternalLink, GraduationCap, LogOut, Upload } from "lucide-react";
 
-import { signOut } from "../social";
+import { api, signOut } from "../social";
+import { photoToDataUrl } from "../files";
 import { DEFAULT_MODEL, replaceData, update, useData, type Data } from "../store";
 import { shortDays } from "../dates";
 import { Button, Field, inputClass, Section, Row, Sheet } from "../ui";
@@ -87,6 +88,18 @@ export function Settings({ onClose }: { onClose: () => void }) {
       </div>
     </div>
 
+    {data.account && <ProfilePhoto />}
+
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-4">
+      <span>
+        <span className="block font-semibold">Professor mode</span>
+        <span className="block text-sm text-muted">Adds a Teach tab: classes, swipe attendance, and notes for students.</span>
+      </span>
+      <button type="button" role="switch" aria-checked={settings.professorMode} aria-label="Professor mode" onClick={() => set({ professorMode: !settings.professorMode })} className={`relative h-8 w-14 shrink-0 rounded-full transition ${settings.professorMode ? "bg-ok" : "bg-surface-2"}`}>
+        <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${settings.professorMode ? "left-7" : "left-1"}`} />
+      </button>
+    </div>
+
     <Section title="UNIPA">
       <Row onClick={() => setUnipaOpen(true)}><GraduationCap className="h-5 w-5 text-accent" /><span className="flex-1">UNIPA one-tap button</span><span className="text-sm text-muted">Set up</span></Row>
     </Section>
@@ -140,5 +153,41 @@ export function Welcome({ onDone }: { onDone: () => void }) {
       <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your first name" className={inputClass} />
     </label>
     <Button className="mt-4 w-full py-3.5" onClick={() => { update((draft) => void (draft.settings.name = name.trim())); setStep("account"); }}>Continue</Button>
+  </div>;
+}
+
+/** Students' profile photo, shown on their professor's attendance cards. */
+function ProfilePhoto() {
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  const [error, setError] = useState("");
+  const input = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    api<{ photo: string | null }>("photo").then((result) => setPhoto(result.photo)).catch(() => setPhoto(null));
+  }, []);
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const dataUrl = await photoToDataUrl(file);
+      await api("photo", { method: "PUT", body: { photo: dataUrl } });
+      setPhoto(dataUrl);
+      setError("");
+    } catch (failure) {
+      setError((failure as Error).message);
+    }
+  };
+  return <div className="flex items-center gap-4 rounded-2xl bg-surface p-4">
+    <button type="button" onClick={() => input.current?.click()} aria-label="Change profile photo" className="shrink-0">
+      {photo ? <img src={photo} alt="" className="h-16 w-16 rounded-full object-cover" /> : <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft text-accent"><Camera className="h-6 w-6" /></span>}
+    </button>
+    <span className="min-w-0 flex-1">
+      <span className="block font-semibold">Profile photo</span>
+      <span className="block text-sm text-muted">Optional. Your professors see it when taking attendance.</span>
+      {error && <span role="alert" className="block text-sm text-danger">{error}</span>}
+      <span className="mt-1 flex gap-3 text-sm font-medium">
+        <button type="button" onClick={() => input.current?.click()} className="text-accent">{photo ? "Change" : "Add photo"}</button>
+        {photo && <button type="button" onClick={() => void api("photo", { method: "PUT", body: { photo: null } }).then(() => setPhoto(null))} className="text-muted">Remove</button>}
+      </span>
+    </span>
+    <input ref={input} type="file" accept="image/*" className="hidden" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ""; }} />
   </div>;
 }

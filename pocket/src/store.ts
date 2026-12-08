@@ -5,7 +5,7 @@ export type Course = { id: string; code: string; name: string; color: string; no
 export type ClassMeeting = { id: string; courseId: string; day: number; start: string; end: string; room: string; teacher: string };
 export type Task = { id: string; courseId: string; kind: "assignment" | "exam"; title: string; due: string; priority: "Low" | "Medium" | "High"; done: boolean; notes: string };
 export type Session = { id: string; courseId: string; title: string; topic: string; at: string; minutes: number; done: boolean };
-export type Settings = { name: string; geminiKey: string; model: string; studyDays: number[]; studyStart: number; studyEnd: number; periodProfile: "ygu" | "icla" };
+export type Settings = { name: string; geminiKey: string; model: string; studyDays: number[]; studyStart: number; studyEnd: number; periodProfile: "ygu" | "icla"; professorMode: boolean };
 export type Account = { token: string; id: string; username: string; displayName: string };
 
 export type Data = {
@@ -29,7 +29,7 @@ export const emptyData = (): Data => ({
   classes: [],
   tasks: [],
   sessions: [],
-  settings: { name: "", geminiKey: "", model: DEFAULT_MODEL, studyDays: [1, 2, 3, 4, 5], studyStart: 9, studyEnd: 21, periodProfile: "ygu" },
+  settings: { name: "", geminiKey: "", model: DEFAULT_MODEL, studyDays: [1, 2, 3, 4, 5], studyStart: 9, studyEnd: 21, periodProfile: "ygu", professorMode: false },
   account: null,
   onboarded: false,
 });

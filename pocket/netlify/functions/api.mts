@@ -5,6 +5,7 @@ import { getStore } from "@netlify/blobs";
 import type { Config } from "@netlify/functions";
 
 import { Assistant, type GenerateRequest } from "../../server/ai.ts";
+import { Classes } from "../../server/classes.ts";
 import { Rooms, youtubeTitle } from "../../server/rooms.ts";
 import { handleApi } from "../../server/router.ts";
 import { ApiError, Social } from "../../server/social.ts";
@@ -31,7 +32,7 @@ async function generate({ systemInstruction, contents, tools }: GenerateRequest)
 export default async (req: Request) => {
   // Strong consistency so new messages, songs, and timer changes show up on the very next check.
   const store = getStore({ name: "studyos-social", consistency: "strong" });
-  return handleApi(req, { social: new Social(store), rooms: new Rooms(store, youtubeTitle), assistant: new Assistant(store, generate) });
+  return handleApi(req, { social: new Social(store), rooms: new Rooms(store, youtubeTitle), assistant: new Assistant(store, generate), classes: new Classes(store) });
 };
 
 export const config: Config = { path: "/api/*" };
