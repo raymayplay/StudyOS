@@ -41,6 +41,16 @@ export function UnipaSetup({ onClose }: { onClose: () => void }) {
       </ol>
     </div>
 
+    <div className="rounded-2xl bg-surface p-4">
+      <p className="font-semibold">Professors: attendance with UNIPA's photos</p>
+      <ol className="mt-2 list-decimal space-y-2 pl-5 text-[15px]">
+        <li>Open your class's student list in UNIPA (履修者一覧 / 学生情報, the page that shows photos).</li>
+        <li>Tap <b>Send to StudyOS</b> → <b>Take attendance</b>, then swipe each student's photo: right = present, left = absent, up = late.</li>
+        <li>Tap <b>Fill UNIPA's attendance form</b> to tick the boxes on that page, check it, and press UNIPA's own save button. And/or tap <b>Copy for StudyOS</b>, then Teach → your class → <b>Import from UNIPA</b>.</li>
+      </ol>
+      <p className="mt-2 text-xs text-muted">Photos are shown from UNIPA in your browser only. They are never copied, uploaded, or stored by StudyOS.</p>
+    </div>
+
     <p className="text-xs text-muted">On a computer, drag this link to your bookmarks bar instead: <a href={code} onClick={(event) => event.preventDefault()} className="font-semibold text-accent">Send to StudyOS</a>. The page you send (which may include your name and student number) goes to the AI only to read your schedule.</p>
   </Sheet>;
 }

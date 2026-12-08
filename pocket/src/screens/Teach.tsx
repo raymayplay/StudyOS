@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 
 import { api } from "../social";
+import { isAttendancePayload, parseAttendancePayload } from "../unipaButton";
 import { fileToBase64, photoToDataUrl, saveFile } from "../files";
 import { Avatar, Button, Empty, Field, inputClass, Row, Screen, Section, Sheet, Toast } from "../ui";
 
@@ -103,6 +104,34 @@ export function TeachClass({ classId, onBack }: { classId: string; onBack: () =>
     setDeck({ sessionId: session.id, title: session.title });
   };
 
+  // Attendance taken on UNIPA's own roster page (photos stayed in UNIPA; only names and statuses come here).
+  const importFromUnipa = async () => {
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      return setToast("Allow Paste when your iPhone asks.");
+    }
+    if (!isAttendancePayload(text)) return setToast("Nothing copied yet. On UNIPA's class list, tap Send to StudyOS → Take attendance → Copy for StudyOS.");
+    const rows = parseAttendancePayload(text);
+    if (!rows.length) return setToast("No attendance found in what you copied.");
+    const roster = [...students];
+    const marks: Array<{ student: string; status: string }> = [];
+    for (const row of rows) {
+      let match = roster.find((student) => row.studentNo && student.studentNo === row.studentNo) ?? roster.find((student) => student.name.replace(/\s/g, "") === row.name.replace(/\s/g, ""));
+      if (!match) {
+        match = await api<Student>(`classes/${classId}/roster`, { method: "POST", body: { name: row.name, studentNo: row.studentNo } });
+        roster.push(match);
+      }
+      marks.push({ student: match.key, status: row.status });
+    }
+    const date = /Date: (\d{4}-\d{2}-\d{2})/.exec(text)?.[1] ?? "";
+    const session = await api<{ id: string }>(`classes/${classId}/sessions`, { method: "POST", body: { title: `UNIPA attendance ${date}`.trim(), date } });
+    await api(`classes/${classId}/sessions/${session.id}`, { method: "POST", body: { marks } });
+    setToast(`Imported attendance for ${marks.length} students`);
+    await load();
+  };
+
   const exportCsv = async () => {
     if (!report) return;
     const header = ["Student", "Student no.", ...report.sessions.slice().reverse().map((session) => session.date), "Present", "Late", "Absent"];
@@ -139,6 +168,10 @@ export function TeachClass({ classId, onBack }: { classId: string; onBack: () =>
         <button type="button" onClick={() => void startAttendance()} className="flex w-full items-center gap-3 rounded-2xl bg-accent p-4 text-left text-white active:scale-[0.99] dark:text-[#05070f]">
           <Users className="h-7 w-7 shrink-0" />
           <span className="flex-1"><span className="block font-semibold">Take attendance</span><span className="block text-sm opacity-85">Swipe right = present · left = absent · up = late</span></span>
+        </button>
+        <button type="button" onClick={() => void importFromUnipa()} className="flex w-full items-center gap-3 rounded-2xl bg-surface p-4 text-left active:scale-[0.99]">
+          <GraduationCap className="h-6 w-6 shrink-0 text-accent" />
+          <span className="flex-1"><span className="block font-semibold">Import from UNIPA</span><span className="block text-sm text-muted">Swiped on UNIPA's class list with its photos? Bring the results here.</span></span>
         </button>
         {report && report.sessions.length > 0 && <Section title="Past classes" action={<button type="button" onClick={() => void exportCsv()} className="flex items-center gap-1 text-sm font-medium text-accent"><Download className="h-4 w-4" /> Export</button>}>
           {report.sessions.map((session) => <Row key={session.id} onClick={() => setDeck({ sessionId: session.id, title: session.title })}>
